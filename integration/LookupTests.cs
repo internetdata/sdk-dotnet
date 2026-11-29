@@ -4,8 +4,8 @@ namespace InternetData.Integration;
 
 // The published package looking addresses, an AS and a domain up, without a key against staging
 // and prod, and with the CI key against staging. That key's organization is on the free plan, whose
-// trial every SDK's run shares, so nothing here depends on which half of the trial's answers it
-// gets. Nothing pins a field COUNT: presence is the plan, the value is the answer.
+// full answers for the UTC day every SDK's run shares, so nothing here depends on which half of the
+// day's answers it gets. Nothing pins a field COUNT: presence is the plan, the value is the answer.
 public class LookupTests
 {
     // A stable public address on every plan: Google's anycast resolver.
@@ -29,7 +29,9 @@ public class LookupTests
             Assert.Equal(15169, result.Asn.Number);
             // On every plan since 2026-11-20, as the AS's registry country is.
             Assert.False(string.IsNullOrEmpty(result.Asn.RpkiStatus), "the RPKI status is on every plan");
-            Assert.False(string.IsNullOrEmpty(result.Abuse.Email), "the abuse email is on every plan");
+            // The basics carry neither the company nor the abuse contact, so each reads empty.
+            Assert.Equal(string.Empty, result.Company.Name);
+            Assert.Equal(string.Empty, result.Abuse.Email);
             // Absent, never false or zero: each needs a paid plan, and this call carries no key.
             Assert.Null(result.IsVpn);
             Assert.Null(result.IsHosting);
@@ -127,7 +129,7 @@ public class LookupTests
     }
 
     [Fact]
-    public async Task TheCiKeyReachesTheWireAndItsAnswerSaysWhichHalfOfTheTrialItIs()
+    public async Task TheCiKeyReachesTheWireAndItsAnswerSaysWhichHalfOfTheDayItIs()
     {
         var (client, recorder) = Staging.Client();
         using (client)
@@ -137,15 +139,17 @@ public class LookupTests
             Assert.True(recorder.CarriedKey, "the CI key never reached the wire");
             Assert.Equal(Probe, result.Ip);
             Assert.NotNull(result.TrialExpired);
-            // The organization's lookups are answered in full while its trial lasts, the rest as
-            // Unlimited's: which half a run sees depends on what the trial has left.
+            // The organization's first lookups each UTC day are answered in full, the rest with the
+            // basics: which half a run sees depends on what the day has left.
             Assert.Equal(result.TrialExpired == false, result.IsHosting is not null);
             Assert.Equal(result.TrialExpired == false, result.Location.City is not null);
+            Assert.Equal(result.TrialExpired == false, result.Company.Name.Length > 0);
+            Assert.Equal(result.TrialExpired == false, result.Abuse.Email.Length > 0);
         }
     }
 
     [Fact]
-    public async Task TheCiKeysEntitlementIsTheFreePlansTrial()
+    public async Task TheCiKeysEntitlementIsTheFreePlan()
     {
         var (client, recorder) = Staging.Client();
         using (client)
@@ -154,7 +158,7 @@ public class LookupTests
 
             Assert.True(recorder.CarriedKey, "the CI key never reached the wire");
             Assert.Equal("free", entitlement.Plan.Key);
-            Assert.True(entitlement.Usage.Quota > 0, "the trial has an allowance");
+            Assert.True(entitlement.Usage.Quota > 0, "the free plan has an allowance");
             Assert.True(entitlement.Usage.WindowEnd > entitlement.Usage.WindowStart);
         }
     }

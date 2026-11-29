@@ -474,7 +474,7 @@ internal partial class WireClient
     internal static readonly IReadOnlyDictionary<Type, string[]> AnswerMembers = new Dictionary<Type, string[]>
     {
         [typeof(LookupResponse)] = ["ip", "is_bogon", "is_tor", "is_relay", "is_anycast", "tor", "relay",
-            "location", "asn", "company", "hostname", "abuse"],
+            "location", "asn", "hostname"],
         [typeof(WebDetail)] = ["port", "tls_ok", "session_ok", "status_code", "server", "location", "title",
             "cert_subject_cn", "cert_subject_o", "cert_issuer_dn", "cert_browser_trusted", "tls_version",
             "first_seen", "last_seen"],
@@ -529,12 +529,15 @@ internal partial class WireClient
 
     // Members the spec leaves optional whose generated property stays non-nullable, so the public type
     // is the one earlier releases shipped (scripts/generator_input.py), and so they are left out of the
-    // table above: an answer may lack them, and one that does reads false, or empty for the AS's
-    // `type`, as every answer through 2026-11-26 09:35 UTC carried them.
+    // table above: an answer may lack them, and one that does reads false, empty for the AS's `type`,
+    // and an empty Company or AbuseContact (each required member empty), as every answer through
+    // 2026-11-26 09:35 UTC carried the flags and one through 2026-11-27 the `type`, the company and
+    // the abuse contact. A member that is there is read as before: null and a wrong type are refused,
+    // and a present Company or AbuseContact must carry its own required members.
     internal static readonly IReadOnlyDictionary<Type, string[]> AbsentAllowed = new Dictionary<Type, string[]>
     {
         [typeof(LookupResponse)] = ["is_bot", "is_carrier", "is_satellite", "is_ssh", "is_smtp", "is_web",
-            "is_dns_resolver", "is_bittorrent"],
+            "is_dns_resolver", "is_bittorrent", "company", "abuse"],
         [typeof(Asn)] = ["type"],
     };
 
@@ -553,9 +556,15 @@ internal partial class WireClient
             info.OnDeserializing = target =>
             {
                 ((IHeldAbsent)target).NotServed = [.. absentAllowed];
-                if (target is Asn asn)
+                switch (target)
                 {
-                    asn.Type = string.Empty;
+                    case Asn asn:
+                        asn.Type = string.Empty;
+                        break;
+                    case LookupResponse answer:
+                        answer.Company = new Company { Name = string.Empty, Domain = string.Empty };
+                        answer.Abuse = new AbuseContact { Email = string.Empty };
+                        break;
                 }
             };
         }

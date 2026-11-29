@@ -239,7 +239,7 @@ public class AnswerFormTests
     {
         ["org_id"] = "85bb51e4-2eb6-4a31-8e4d-02ba8b98fe61",
         ["apikey"] = new JsonObject { ["id"] = "0ab424cc-7619-4dad-b027-afacdc2cedb0", ["expires"] = null, ["allowed_cidrs"] = new JsonArray() },
-        ["plan"] = new JsonObject { ["key"] = "free", ["name"] = "Unlimited", ["tier"] = tier },
+        ["plan"] = new JsonObject { ["key"] = "free", ["name"] = "Free", ["tier"] = tier },
         ["usage"] = new JsonObject
         {
             ["requests"] = 0, ["quota"] = 1000, ["hard_limit"] = null,

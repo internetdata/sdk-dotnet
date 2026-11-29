@@ -85,7 +85,7 @@ public class MiddlewareTests
     }
 
     // An upper bound is met by a zero, so only it tells an absent member from its zero value:
-    // Unlimited's answer carries no latitude and no resproxy.
+    // The free answer carries no latitude and no resproxy.
     [Fact]
     public async Task AnUpperBoundOnAMemberTheAnswerDoesNotCarryNeverMatches()
     {

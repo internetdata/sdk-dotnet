@@ -3103,12 +3103,12 @@ namespace InternetData
         /// </summary>
         /// <remarks>
         /// Answers what every database says about one IPv4 or IPv6 address. Which fields come back is
-        /// <br/>decided by the presented key; with no key, on Unlimited, the free plan, the answer carries the fields in
-        /// <br/>the address table's unlimited column. The path also takes `AS15169` or a domain, as internetdata.io's
-        /// <br/>pages do, and then answers as `GET /asn/{asn}` or `GET /domain/{domain}` would.
+        /// <br/>decided by the presented key; with no key, on the free plan, the answer carries the fields in the
+        /// <br/>address table's free column. The path also takes `AS15169` or a domain, as internetdata.io's pages do,
+        /// <br/>and then answers as `GET /asn/{asn}` or `GET /domain/{domain}` would.
         /// </remarks>
         /// <param name="ip">The IPv4 or IPv6 address to look up.</param>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With every field, on a paid plan or the trial, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With every field, on a paid plan or a free key's full answers, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
         /// <returns>What each database says about the address, as much as your plan shows.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<LookupResponse> LookupIpAsync(string ip, string? user_agent)
@@ -3122,12 +3122,12 @@ namespace InternetData
         /// </summary>
         /// <remarks>
         /// Answers what every database says about one IPv4 or IPv6 address. Which fields come back is
-        /// <br/>decided by the presented key; with no key, on Unlimited, the free plan, the answer carries the fields in
-        /// <br/>the address table's unlimited column. The path also takes `AS15169` or a domain, as internetdata.io's
-        /// <br/>pages do, and then answers as `GET /asn/{asn}` or `GET /domain/{domain}` would.
+        /// <br/>decided by the presented key; with no key, on the free plan, the answer carries the fields in the
+        /// <br/>address table's free column. The path also takes `AS15169` or a domain, as internetdata.io's pages do,
+        /// <br/>and then answers as `GET /asn/{asn}` or `GET /domain/{domain}` would.
         /// </remarks>
         /// <param name="ip">The IPv4 or IPv6 address to look up.</param>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With every field, on a paid plan or the trial, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With every field, on a paid plan or a free key's full answers, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
         /// <returns>What each database says about the address, as much as your plan shows.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<LookupResponse> LookupIpAsync(string ip, string? user_agent, System.Threading.CancellationToken cancellationToken)
@@ -3225,7 +3225,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit, always with `Retry-After`: this API protecting itself, or a burst of Unlimited\nlookups. A paid plan\'s overage cap is never a `429` by itself: it answers `200` with\nUnlimited\'s fields and `cap_reached` `true`, and a burst past it pays Unlimited\'s rate limit.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a lookup with no key past its address\'s daily allowance, which a free API key answers past.\nA paid plan\'s overage cap is never a `429` by itself: it answers `200` with the basics and\n`cap_reached` `true`, and a burst past it pays the free plan\'s rate limit.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -3264,7 +3264,7 @@ namespace InternetData
         /// The address you are calling from, answered as `GET /{ip}` would answer it, and charged as
         /// <br/>that lookup is.
         /// </remarks>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With every field, on a paid plan or the trial, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With every field, on a paid plan or a free key's full answers, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
         /// <returns>The lookup of your own address.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<LookupResponse> LookupMyIpAsync(string? user_agent)
@@ -3280,7 +3280,7 @@ namespace InternetData
         /// The address you are calling from, answered as `GET /{ip}` would answer it, and charged as
         /// <br/>that lookup is.
         /// </remarks>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With every field, on a paid plan or the trial, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With every field, on a paid plan or a free key's full answers, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
         /// <returns>The lookup of your own address.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<LookupResponse> LookupMyIpAsync(string? user_agent, System.Threading.CancellationToken cancellationToken)
@@ -3365,7 +3365,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit, always with `Retry-After`: this API protecting itself, or a burst of Unlimited\nlookups. A paid plan\'s overage cap is never a `429` by itself: it answers `200` with\nUnlimited\'s fields and `cap_reached` `true`, and a burst past it pays Unlimited\'s rate limit.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a lookup with no key past its address\'s daily allowance, which a free API key answers past.\nA paid plan\'s overage cap is never a `429` by itself: it answers `200` with the basics and\n`cap_reached` `true`, and a burst past it pays the free plan\'s rate limit.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -3519,7 +3519,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit, always with `Retry-After`: this API protecting itself, or a burst of Unlimited\nlookups. A paid plan\'s overage cap is never a `429` by itself: it answers `200` with\nUnlimited\'s fields and `cap_reached` `true`, and a burst past it pays Unlimited\'s rate limit.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a lookup with no key past its address\'s daily allowance, which a free API key answers past.\nA paid plan\'s overage cap is never a `429` by itself: it answers `200` with the basics and\n`cap_reached` `true`, and a burst past it pays the free plan\'s rate limit.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -3675,7 +3675,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit, always with `Retry-After`: this API protecting itself, or a burst of Unlimited\nlookups. A paid plan\'s overage cap is never a `429` by itself: it answers `200` with\nUnlimited\'s fields and `cap_reached` `true`, and a burst past it pays Unlimited\'s rate limit.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a lookup with no key past its address\'s daily allowance, which a free API key answers past.\nA paid plan\'s overage cap is never a `429` by itself: it answers `200` with the basics and\n`cap_reached` `true`, and a burst past it pays the free plan\'s rate limit.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -3714,8 +3714,8 @@ namespace InternetData
         /// Up to 1000 addresses, AS numbers and domains in one call, each answered exactly as its own
         /// <br/>lookup would be and each counted as one lookup. Answers and failures are keyed by the string you sent, in
         /// <br/>the order you sent them; duplicates collapse. Needs a paid plan: a batch of one item is answered as the
-        /// <br/>lookup it is on any plan. An overage cap reached part way through answers the remaining items with
-        /// <br/>Unlimited's fields and `cap_reached` `true`, in `results`.
+        /// <br/>lookup it is on any plan, and charged as that lookup is. An overage cap reached part way through answers
+        /// <br/>the remaining items with the basics and `cap_reached` `true`, in `results`.
         /// </remarks>
         /// <returns>Every item, under `results` or `errors`.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
@@ -3732,8 +3732,8 @@ namespace InternetData
         /// Up to 1000 addresses, AS numbers and domains in one call, each answered exactly as its own
         /// <br/>lookup would be and each counted as one lookup. Answers and failures are keyed by the string you sent, in
         /// <br/>the order you sent them; duplicates collapse. Needs a paid plan: a batch of one item is answered as the
-        /// <br/>lookup it is on any plan. An overage cap reached part way through answers the remaining items with
-        /// <br/>Unlimited's fields and `cap_reached` `true`, in `results`.
+        /// <br/>lookup it is on any plan, and charged as that lookup is. An overage cap reached part way through answers
+        /// <br/>the remaining items with the basics and `cap_reached` `true`, in `results`.
         /// </remarks>
         /// <returns>Every item, under `results` or `errors`.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
@@ -3850,7 +3850,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit; retry after `Retry-After`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit refused the whole call; retry after `Retry-After`. Without it, a batch of one item\nwith no key is past its address\'s daily allowance, which a free API key answers past.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -3879,10 +3879,10 @@ namespace InternetData
         /// Answers what the presented key is, what plan is behind it, and what has
         /// <br/>been spent against that plan's allowance in the current window.
         /// </remarks>
-        /// <returns>The key's entitlements and consumption. On the free plan, Unlimited,
-        /// <br/>usage is its trial: the lookups answered with every field while it
-        /// <br/>lasts, against its limit, and no hard limit, since nothing stops a
-        /// <br/>lookup past it. The trial's length and limit are on the pricing
+        /// <returns>The key's entitlements and consumption. On the free plan, Free,
+        /// <br/>usage is the UTC day's lookups answered with every field, against
+        /// <br/>its daily limit, and no hard limit, since nothing stops a lookup past
+        /// <br/>it: the basics have no cap. The daily limit is on the pricing
         /// <br/>page, never fixed here.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<Entitlement> MyEntitlementAsync()
@@ -3898,10 +3898,10 @@ namespace InternetData
         /// Answers what the presented key is, what plan is behind it, and what has
         /// <br/>been spent against that plan's allowance in the current window.
         /// </remarks>
-        /// <returns>The key's entitlements and consumption. On the free plan, Unlimited,
-        /// <br/>usage is its trial: the lookups answered with every field while it
-        /// <br/>lasts, against its limit, and no hard limit, since nothing stops a
-        /// <br/>lookup past it. The trial's length and limit are on the pricing
+        /// <returns>The key's entitlements and consumption. On the free plan, Free,
+        /// <br/>usage is the UTC day's lookups answered with every field, against
+        /// <br/>its daily limit, and no hard limit, since nothing stops a lookup past
+        /// <br/>it: the basics have no cap. The daily limit is on the pricing
         /// <br/>page, never fixed here.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<Entitlement> MyEntitlementAsync(System.Threading.CancellationToken cancellationToken)
@@ -5502,7 +5502,7 @@ namespace InternetData
         public bool IsBogon { get; set; } = default!;
 
         /// <summary>
-        /// In VPN IP: a VPN service's server. On a paid plan or the trial.
+        /// In VPN IP: a VPN service's server. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_vpn")]
         public bool? IsVpn { get; set; } = default!;
@@ -5520,43 +5520,43 @@ namespace InternetData
         public bool IsRelay { get; set; } = default!;
 
         /// <summary>
-        /// In Residential Proxy IP's 90-day window: a residential proxy exit. On a paid plan or the trial.
+        /// In Residential Proxy IP's 90-day window: a residential proxy exit. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_resproxy")]
         public bool? IsResproxy { get; set; } = default!;
 
         /// <summary>
-        /// In Datacenter Proxy IP's 90-day window. On a paid plan or the trial.
+        /// In Datacenter Proxy IP's 90-day window. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_dcproxy")]
         public bool? IsDcproxy { get; set; } = default!;
 
         /// <summary>
-        /// In Mobile Proxy IP's 90-day window. On a paid plan or the trial.
+        /// In Mobile Proxy IP's 90-day window. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_mobproxy")]
         public bool? IsMobproxy { get; set; } = default!;
 
         /// <summary>
-        /// In Public Proxy IP: a public proxy listens here, or its traffic left from here. On a paid plan or the trial.
+        /// In Public Proxy IP: a public proxy listens here, or its traffic left from here. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_pubproxy")]
         public bool? IsPubproxy { get; set; } = default!;
 
         /// <summary>
-        /// In Hosting IP: a hosting or cloud network. On a paid plan or the trial.
+        /// In Hosting IP: a hosting or cloud network. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_hosting")]
         public bool? IsHosting { get; set; } = default!;
 
         /// <summary>
-        /// In CDN IP: a content delivery network. On a paid plan or the trial.
+        /// In CDN IP: a content delivery network. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_cdn")]
         public bool? IsCdn { get; set; } = default!;
 
         /// <summary>
-        /// In Bot IP: an automated client's address, such as a search engine's or an AI company's crawler, an uptime monitor, an internet scanner or a webhook sender. `bot` says whose, what it does and whether its operator vouches for the address. On a paid plan or the trial.
+        /// In Bot IP: an automated client's address, such as a search engine's or an AI company's crawler, an uptime monitor, an internet scanner or a webhook sender. `bot` says whose, what it does and whether its operator vouches for the address. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_bot")]
         public bool IsBot { get; set; } = default!;
@@ -5568,49 +5568,49 @@ namespace InternetData
         public bool IsAnycast { get; set; } = default!;
 
         /// <summary>
-        /// In Carrier IP: a mobile carrier's address space. On a paid plan or the trial.
+        /// In Carrier IP: a mobile carrier's address space. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_carrier")]
         public bool IsCarrier { get; set; } = default!;
 
         /// <summary>
-        /// In Satellite IP: a satellite operator's address space. On a paid plan or the trial.
+        /// In Satellite IP: a satellite operator's address space. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_satellite")]
         public bool IsSatellite { get; set; } = default!;
 
         /// <summary>
-        /// In SSH IP: an SSH server answered here. On a paid plan or the trial.
+        /// In SSH IP: an SSH server answered here. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_ssh")]
         public bool IsSsh { get; set; } = default!;
 
         /// <summary>
-        /// In SMTP IP: a mail server answered here. On a paid plan or the trial.
+        /// In SMTP IP: a mail server answered here. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_smtp")]
         public bool IsSmtp { get; set; } = default!;
 
         /// <summary>
-        /// In Web IP: a web server answered here on port 80 or 443. On a paid plan or the trial.
+        /// In Web IP: a web server answered here on port 80 or 443. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_web")]
         public bool IsWeb { get; set; } = default!;
 
         /// <summary>
-        /// In DNS Resolver IP: an open DNS resolver answered here. On a paid plan or the trial.
+        /// In DNS Resolver IP: an open DNS resolver answered here. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_dns_resolver")]
         public bool IsDnsResolver { get; set; } = default!;
 
         /// <summary>
-        /// In BitTorrent IP: a BitTorrent client was seen here in the last 90 days. On a paid plan or the trial.
+        /// In BitTorrent IP: a BitTorrent client was seen here in the last 90 days. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_bittorrent")]
         public bool IsBittorrent { get; set; } = default!;
 
         /// <summary>
-        /// VPN IP's row, `{}` when `is_vpn` is false. On a paid plan or the trial.
+        /// VPN IP's row, `{}` when `is_vpn` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("vpn")]
         public ClassDetail? Vpn { get; set; } = default!;
@@ -5628,85 +5628,85 @@ namespace InternetData
         public ClassDetail Relay { get; set; } = new ClassDetail();
 
         /// <summary>
-        /// `{}` when `is_resproxy` is false. On a paid plan or the trial.
+        /// `{}` when `is_resproxy` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("resproxy")]
         public ProxyDetail? Resproxy { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_dcproxy` is false. On a paid plan or the trial.
+        /// `{}` when `is_dcproxy` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("dcproxy")]
         public ProxyDetail? Dcproxy { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_mobproxy` is false. On a paid plan or the trial.
+        /// `{}` when `is_mobproxy` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("mobproxy")]
         public ProxyDetail? Mobproxy { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_pubproxy` is false. On a paid plan or the trial.
+        /// `{}` when `is_pubproxy` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("pubproxy")]
         public PubproxyDetail? Pubproxy { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_hosting` is false. On a paid plan or the trial.
+        /// `{}` when `is_hosting` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hosting")]
         public ClassDetail? Hosting { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_cdn` is false. On a paid plan or the trial.
+        /// `{}` when `is_cdn` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cdn")]
         public ClassDetail? Cdn { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_bot` is false. On a paid plan or the trial.
+        /// `{}` when `is_bot` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("bot")]
         public BotDetail? Bot { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_carrier` is false. On a paid plan or the trial.
+        /// `{}` when `is_carrier` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("carrier")]
         public CarrierDetail? Carrier { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_satellite` is false. On a paid plan or the trial.
+        /// `{}` when `is_satellite` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("satellite")]
         public SatelliteDetail? Satellite { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_ssh` is false. On a paid plan or the trial.
+        /// `{}` when `is_ssh` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("ssh")]
         public SshDetail? Ssh { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_smtp` is false. On a paid plan or the trial.
+        /// `{}` when `is_smtp` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("smtp")]
         public SmtpDetail? Smtp { get; set; } = default!;
 
         /// <summary>
-        /// A row per port that answered, lowest first; `[]` when `is_web` is false. On a paid plan or the trial.
+        /// A row per port that answered, lowest first; `[]` when `is_web` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("web")]
         public System.Collections.Generic.IReadOnlyList<WebDetail>? Web { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_dns_resolver` is false. On a paid plan or the trial.
+        /// `{}` when `is_dns_resolver` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("dns_resolver")]
         public DnsResolverDetail? DnsResolver { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_bittorrent` is false. On a paid plan or the trial.
+        /// `{}` when `is_bittorrent` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("bittorrent")]
         public BitTorrentDetail? Bittorrent { get; set; } = default!;
@@ -5745,13 +5745,13 @@ namespace InternetData
         public UserAgentVerdict? UserAgent { get; set; } = default!;
 
         /// <summary>
-        /// On every answer to a key on the free plan, and on no other: `false` while its organization's trial of every field lasts, `true` once the answer has Unlimited's fields.
+        /// On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("trial_expired")]
         public bool? TrialExpired { get; set; } = default!;
 
         /// <summary>
-        /// On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has Unlimited's. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again.
+        /// On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the basics. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
         public bool? CapReached { get; set; } = default!;
@@ -5841,7 +5841,10 @@ namespace InternetData
         public int? Hits { get; set; } = default!;
 
         /// <summary>
-        /// On what share of the window's days, in percent.
+        /// The highest share of the window's days, in percent, on which any one proxy pool saw
+        /// <br/>it: an address several pools share reads its busiest pool's share, not the days they
+        /// <br/>saw it on together.
+        /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hits_days_pct")]
         public int? HitsDaysPct { get; set; } = default!;
@@ -6519,61 +6522,61 @@ namespace InternetData
         public string FlagUnicode { get; set; } = default!;
 
         /// <summary>
-        /// Region (state or province). On a paid plan or the trial.
+        /// Region (state or province). On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("region")]
         public string? Region { get; set; } = default!;
 
         /// <summary>
-        /// ISO 3166-2 region code. On a paid plan or the trial.
+        /// ISO 3166-2 region code. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("region_code")]
         public string? RegionCode { get; set; } = default!;
 
         /// <summary>
-        /// City. On a paid plan or the trial.
+        /// City. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("city")]
         public string? City { get; set; } = default!;
 
         /// <summary>
-        /// Postal code. On a paid plan or the trial.
+        /// Postal code. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("postal_code")]
         public string? PostalCode { get; set; } = default!;
 
         /// <summary>
-        /// Latitude of the city. On a paid plan or the trial.
+        /// Latitude of the city. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("latitude")]
         public double? Latitude { get; set; } = default!;
 
         /// <summary>
-        /// Longitude of the city. On a paid plan or the trial.
+        /// Longitude of the city. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("longitude")]
         public double? Longitude { get; set; } = default!;
 
         /// <summary>
-        /// Radius in km holding the true location with 67% confidence. On a paid plan or the trial.
+        /// Radius in km holding the true location with 67% confidence. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("accuracy_radius")]
         public int? AccuracyRadius { get; set; } = default!;
 
         /// <summary>
-        /// GeoNames ID of the city. On a paid plan or the trial.
+        /// GeoNames ID of the city. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("geoname_id")]
         public string? GeonameId { get; set; } = default!;
 
         /// <summary>
-        /// US TV market (DMA) code. On a paid plan or the trial.
+        /// US TV market (DMA) code. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("dma_code")]
         public string? DmaCode { get; set; } = default!;
 
         /// <summary>
-        /// The day the range's location last changed. On a paid plan or the trial.
+        /// The day the range's location last changed. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_changed")]
         public string? LastChanged { get; set; } = default!;
@@ -6615,7 +6618,7 @@ namespace InternetData
         public string Domain { get; set; } = default!;
 
         /// <summary>
-        /// The kind of network it runs. On a paid plan or the trial.
+        /// The kind of network it runs. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("type")]
         public string Type { get; set; } = default!;
@@ -6657,7 +6660,7 @@ namespace InternetData
     {
 
         /// <summary>
-        /// Who uses the address.
+        /// Who uses the address. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string Name { get; set; } = default!;
@@ -6669,13 +6672,13 @@ namespace InternetData
         public string Domain { get; set; } = default!;
 
         /// <summary>
-        /// What kind of organization: hosting, isp, business, education, government. On a paid plan or the trial.
+        /// What kind of organization: hosting, isp, business, education, government. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("type")]
         public string? Type { get; set; } = default!;
 
         /// <summary>
-        /// ISO 3166 country code. On a paid plan or the trial.
+        /// ISO 3166 country code. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("country")]
         public string? Country { get; set; } = default!;
@@ -6699,49 +6702,49 @@ namespace InternetData
     {
 
         /// <summary>
-        /// Where to report abuse from the address.
+        /// Where to report abuse from the address. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("email")]
         public string Email { get; set; } = default!;
 
         /// <summary>
-        /// The contact. On a paid plan or the trial.
+        /// The contact. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string? Name { get; set; } = default!;
 
         /// <summary>
-        /// Its phone number. On a paid plan or the trial.
+        /// Its phone number. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("phone")]
         public string? Phone { get; set; } = default!;
 
         /// <summary>
-        /// Its postal address. On a paid plan or the trial.
+        /// Its postal address. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("address")]
         public string? Address { get; set; } = default!;
 
         /// <summary>
-        /// ISO 3166 country code. On a paid plan or the trial.
+        /// ISO 3166 country code. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("country")]
         public string? Country { get; set; } = default!;
 
         /// <summary>
-        /// The registry block it was derived from. On a paid plan or the trial.
+        /// The registry block it was derived from. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("network")]
         public string? Network { get; set; } = default!;
 
         /// <summary>
-        /// ARIN reports the contact answered its yearly validation. On a paid plan or the trial.
+        /// ARIN reports the contact answered its yearly validation. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("validated")]
         public bool? Validated { get; set; } = default!;
 
         /// <summary>
-        /// Since when it has not. On a paid plan or the trial.
+        /// Since when it has not. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("unvalidated_since")]
         public string? UnvalidatedSince { get; set; } = default!;
@@ -6758,7 +6761,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// IP Whois's most specific record covering the address. On a paid plan or the trial.
+    /// IP Whois's most specific record covering the address. On a paid plan or a free key's full answers.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Whois
@@ -6830,7 +6833,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// IP RWHOIS's most specific network covering the address. On a paid plan or the trial.
+    /// IP RWHOIS's most specific network covering the address. On a paid plan or a free key's full answers.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Rwhois
@@ -6884,7 +6887,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// From IP Hosted Domains: how many registered domains resolve to the address, and the 10 most popular. Its database lists up to 1,000 an address. On a paid plan or the trial.
+    /// From IP Hosted Domains: how many registered domains resolve to the address, and the 10 most popular. Its database lists up to 1,000 an address. On a paid plan or a free key's full answers.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class HostedDomains
@@ -6914,7 +6917,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// From ASN Hosted Domains: how many registered domains the AS hosts, and the 10 most popular. Its database lists up to 1,000 an AS. On a paid plan or the trial.
+    /// From ASN Hosted Domains: how many registered domains the AS hosts, and the 10 most popular. Its database lists up to 1,000 an AS. On a paid plan or a free key's full answers.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AsnHostedDomains
@@ -6987,103 +6990,103 @@ namespace InternetData
         public string Domain { get; set; } = default!;
 
         /// <summary>
-        /// The kind of network it runs. On a paid plan or the trial.
+        /// The kind of network it runs. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("type")]
         public string? Type { get; set; } = default!;
 
         /// <summary>
-        /// IPv4 addresses it announces. On a paid plan or the trial.
+        /// IPv4 addresses it announces. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("num_ips")]
         public int? NumIps { get; set; } = default!;
 
         /// <summary>
-        /// IPv4 prefixes it announces. On a paid plan or the trial.
+        /// IPv4 prefixes it announces. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("num_prefixes4")]
         public int? NumPrefixes4 { get; set; } = default!;
 
         /// <summary>
-        /// IPv6 prefixes it announces. On a paid plan or the trial.
+        /// IPv6 prefixes it announces. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("num_prefixes6")]
         public int? NumPrefixes6 { get; set; } = default!;
 
         /// <summary>
-        /// Its announcements RPKI calls valid. On a paid plan or the trial.
+        /// Its announcements RPKI calls valid. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rpki_valid")]
         public int? RpkiValid { get; set; } = default!;
 
         /// <summary>
-        /// Invalid. On a paid plan or the trial.
+        /// Invalid. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rpki_invalid")]
         public int? RpkiInvalid { get; set; } = default!;
 
         /// <summary>
-        /// With no RPKI record. On a paid plan or the trial.
+        /// With no RPKI record. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rpki_not_found")]
         public int? RpkiNotFound { get; set; } = default!;
 
         /// <summary>
-        /// Its ASN Whois record, every column, empty where the registry states nothing. On a paid plan or the trial.
+        /// Its ASN Whois record, every column, empty where the registry states nothing. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("whois")]
         public System.Collections.Generic.IDictionary<string, string>? Whois { get; set; } = default!;
 
         /// <summary>
-        /// What it announces, IPv4 then IPv6, up to 20000 a family. On a paid plan or the trial.
+        /// What it announces, IPv4 then IPv6, up to 20000 a family. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("prefixes")]
         public System.Collections.Generic.IReadOnlyList<AsnPrefix>? Prefixes { get; set; } = default!;
 
         /// <summary>
-        /// Its rank in ASN Extended, by customer cone, 1 the largest; `0` for an AS seen in no AS path. On a paid plan or the trial.
+        /// Its rank in ASN Extended, by customer cone, 1 the largest; `0` for an AS seen in no AS path. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rank")]
         public int? Rank { get; set; } = default!;
 
         /// <summary>
-        /// Whether it is one of the transit-free networks at the top of the hierarchy, which get transit from no one and peer with each other. On a paid plan or the trial.
+        /// Whether it is one of the transit-free networks at the top of the hierarchy, which get transit from no one and peer with each other. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("tier1")]
         public bool? Tier1 { get; set; } = default!;
 
         /// <summary>
-        /// How many AS numbers it gets transit from. On a paid plan or the trial.
+        /// How many AS numbers it gets transit from. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("num_upstreams")]
         public int? NumUpstreams { get; set; } = default!;
 
         /// <summary>
-        /// Those AS numbers, ascending, up to 20000. On a paid plan or the trial.
+        /// Those AS numbers, ascending, up to 20000. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("upstreams")]
         public System.Collections.Generic.IReadOnlyList<int>? Upstreams { get; set; } = default!;
 
         /// <summary>
-        /// How many AS numbers it exchanges its own and its customers' routes with. On a paid plan or the trial.
+        /// How many AS numbers it exchanges its own and its customers' routes with. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("num_peers")]
         public int? NumPeers { get; set; } = default!;
 
         /// <summary>
-        /// Those AS numbers, ascending, up to 20000. On a paid plan or the trial.
+        /// Those AS numbers, ascending, up to 20000. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("peers")]
         public System.Collections.Generic.IReadOnlyList<int>? Peers { get; set; } = default!;
 
         /// <summary>
-        /// How many AS numbers it provides transit to. On a paid plan or the trial.
+        /// How many AS numbers it provides transit to. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("num_downstreams")]
         public int? NumDownstreams { get; set; } = default!;
 
         /// <summary>
-        /// Those AS numbers, ascending, up to 20000. On a paid plan or the trial.
+        /// Those AS numbers, ascending, up to 20000. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("downstreams")]
         public System.Collections.Generic.IReadOnlyList<int>? Downstreams { get; set; } = default!;
@@ -7092,13 +7095,13 @@ namespace InternetData
         public AsnHostedDomains? HostedDomains { get; set; } = default!;
 
         /// <summary>
-        /// On every answer to a key on the free plan, and on no other: `false` while its organization's trial of every field lasts, `true` once the answer has Unlimited's fields.
+        /// On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("trial_expired")]
         public bool? TrialExpired { get; set; } = default!;
 
         /// <summary>
-        /// On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has Unlimited's. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again.
+        /// On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the basics. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
         public bool? CapReached { get; set; } = default!;
@@ -7191,7 +7194,7 @@ namespace InternetData
         public bool IsRegistered { get; set; } = default!;
 
         /// <summary>
-        /// In Disposable Domain. On a paid plan or the trial.
+        /// In Disposable Domain. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_disposable")]
         public bool? IsDisposable { get; set; } = default!;
@@ -7230,7 +7233,7 @@ namespace InternetData
         public DomainDns? Dns { get; set; } = default!;
 
         /// <summary>
-        /// The network announcing each address in `dns.a` and then `dns.aaaa`, from IP ASN; `[]` where it resolves to none. On a paid plan or the trial.
+        /// The network announcing each address in `dns.a` and then `dns.aaaa`, from IP ASN; `[]` where it resolves to none. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hosting")]
         public System.Collections.Generic.IReadOnlyList<DomainHost>? Hosting { get; set; } = default!;
@@ -7242,7 +7245,7 @@ namespace InternetData
         public DomainIpRanges? IpRanges { get; set; } = default!;
 
         /// <summary>
-        /// `{}` when `is_disposable` is false. On a paid plan or the trial.
+        /// `{}` when `is_disposable` is false. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("disposable")]
         public DisposableDetail? Disposable { get; set; } = default!;
@@ -7257,13 +7260,13 @@ namespace InternetData
         public DomainBacklinks? Backlinks { get; set; } = default!;
 
         /// <summary>
-        /// On every answer to a key on the free plan, and on no other: `false` while its organization's trial of every field lasts, `true` once the answer has Unlimited's fields.
+        /// On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("trial_expired")]
         public bool? TrialExpired { get; set; } = default!;
 
         /// <summary>
-        /// On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has Unlimited's. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again.
+        /// On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the basics. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
         public bool? CapReached { get; set; } = default!;
@@ -7310,7 +7313,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// From IP Hosted Domains: the other registered domains on the domain's first IPv4 address, how many and the 10 most popular. On a paid plan or the trial.
+    /// From IP Hosted Domains: the other registered domains on the domain's first IPv4 address, how many and the 10 most popular. On a paid plan or a free key's full answers.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CohostedDomains
@@ -7346,7 +7349,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// What our crawl last read of the domain's own home page, every member empty where it holds none. On a paid plan or the trial.
+    /// What our crawl last read of the domain's own home page, every member empty where it holds none. On a paid plan or a free key's full answers.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DomainWeb
@@ -7421,7 +7424,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// The registered domains whose home page redirects to this one, how many and the 10 most popular. On a paid plan or the trial.
+    /// The registered domains whose home page redirects to this one, how many and the 10 most popular. On a paid plan or a free key's full answers.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DomainRedirects
@@ -7451,7 +7454,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// The registered domains whose home page links to this one, how many and the 10 most popular. On a paid plan or the trial.
+    /// The registered domains whose home page links to this one, how many and the 10 most popular. On a paid plan or a free key's full answers.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DomainBacklinks
@@ -7481,7 +7484,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// Its records in Domain DNS, up to 100 a type. On a paid plan or the trial.
+    /// Its records in Domain DNS, up to 100 a type. On a paid plan or a free key's full answers.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DomainDns
@@ -7628,7 +7631,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// The organization's IP ranges, from Domain IP Ranges. On a paid plan or the trial.
+    /// The organization's IP ranges, from Domain IP Ranges. On a paid plan or a free key's full answers.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DomainIpRanges
@@ -7938,8 +7941,8 @@ namespace InternetData
         /// <summary>
         /// The plan the organization is on, as an identifier that is never
         /// <br/>renamed or reused: `free` for the free plan, or a paid plan's key.
-        /// <br/>Compare against it and show `name`. On `free`, usage counts its
-        /// <br/>trial, the lookups answered with every field. The Data plan is a key
+        /// <br/>Compare against it and show `name`. On `free`, usage counts the UTC
+        /// <br/>day's lookups answered with every field. The Data plan is a key
         /// <br/>per quota (`data_1`, `data_2` and on), each named Data.
         /// <br/>
         /// </summary>
@@ -7947,7 +7950,7 @@ namespace InternetData
         public string Key { get; set; } = default!;
 
         /// <summary>
-        /// The plan's name, as the site and console show it: `Unlimited` for
+        /// The plan's name, as the site and console show it: `Free` for
         /// <br/>the free plan. Show this rather than a name built from `key`: a
         /// <br/>plan's name can change, and its key never does.
         /// <br/>
@@ -7997,7 +8000,7 @@ namespace InternetData
 
         /// <summary>
         /// Where full answers stop: past it, a paid key is answered with
-        /// <br/>Unlimited's fields and `cap_reached: true`, uncharged, until the
+        /// <br/>the basics and `cap_reached: true`, uncharged, until the
         /// <br/>window ends or the cap is raised. `null` means never, which is the
         /// <br/>normal state of an uncapped paid plan and is not the same as zero.
         /// <br/>Above the quota and below this, requests are served and billed as
@@ -8008,16 +8011,16 @@ namespace InternetData
         public long? HardLimit { get; set; } = default!;
 
         /// <summary>
-        /// When the current allowance period began. On the free plan, when
-        /// <br/>its trial began, or now before a first lookup starts it.
+        /// When the current allowance period began. On the free plan, the
+        /// <br/>start of the UTC day.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("window_start")]
         public System.DateTimeOffset WindowStart { get; set; } = default!;
 
         /// <summary>
-        /// When the allowance next resets. On the free plan, when its trial
-        /// <br/>ends, which it does once.
+        /// When the allowance next resets. On the free plan, the start of the
+        /// <br/>next UTC day.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("window_end")]

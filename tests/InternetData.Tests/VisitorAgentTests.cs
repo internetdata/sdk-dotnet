@@ -260,7 +260,7 @@ internal sealed class AgentOrigin : HttpMessageHandler
 
     internal static JsonObject Answer(string ip, string? agent)
     {
-        // The corpus's Unlimited answer for this address, with the verdict a paid one carries.
+        // The corpus's free answer for this address, with the verdict a paid one carries.
         var answer = JsonNode.Parse(Stub.LookupBody(ip))!.AsObject();
         if (agent is not null)
         {

@@ -7,10 +7,11 @@ using Xunit;
 namespace InternetData.Tests;
 
 /// <summary>
-/// The eight flags Unlimited stopped serving on 2026-11-26 and the AS's <c>type</c>: a lookup may
-/// lack them, they keep their non-optional public type until the next major so an absent flag reads
-/// false and an absent type reads empty, a member that is there is read as before, and the
-/// middleware still sees the one the wire left out as a plan gap.
+/// The eight flags, the AS's <c>type</c> and the answer's <c>company</c> and <c>abuse</c>, which an
+/// answer may lack: they keep their non-optional public type until the next major so an absent flag
+/// reads false, an absent type reads empty and an absent company or abuse contact reads an empty
+/// object of its type, a member that is there is read as before, and the middleware still sees the
+/// one the wire left out as a plan gap.
 /// </summary>
 public class HeldAbsentTests
 {
@@ -29,6 +30,21 @@ public class HeldAbsentTests
             foreach (var flag in Flags)
             {
                 data.Add(call, flag);
+            }
+        }
+        return data;
+    }
+
+    public static readonly string[] Objects = ["company", "abuse"];
+
+    public static TheoryData<string, string> UnreadableObjects()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var member in Objects)
+        {
+            foreach (var form in new[] { "null", "\"x\"", "true", "1", "[]", "{}" })
+            {
+                data.Add(member, form);
             }
         }
         return data;
@@ -67,7 +83,7 @@ public class HeldAbsentTests
     [InlineData("lookup")]
     [InlineData("batch")]
     [InlineData("myIp")]
-    public async Task AnUnlimitedAnswerReadsEveryOneOfTheEightFalseAndItsRowsAbsent(string call)
+    public async Task AFreeAnswerReadsEveryOneOfTheEightFalseAndItsRowsAbsent(string call)
     {
         var result = await Read(call, JsonNode.Parse(Stub.LookupBody(Ip))!.AsObject());
 
@@ -176,6 +192,106 @@ public class HeldAbsentTests
         var failure = await Assert.ThrowsAsync<InternetDataException>(() => client.LookupAsync(Ip));
 
         Assert.Equal(ErrorKind.ServerError, failure.Kind);
+        Assert.Equal(2, handler.Calls.Count);
+    }
+
+    [Theory]
+    [InlineData("lookup")]
+    [InlineData("batch")]
+    [InlineData("myIp")]
+    public async Task AnAnswerWithoutACompanyReadsItEmptyAndReportsItMissing(string call)
+    {
+        var body = Paid();
+        Assert.True(body.Remove("company"));
+
+        var result = await Read(call, body);
+
+        Assert.Equal(string.Empty, result.Company.Name);
+        Assert.Equal(string.Empty, result.Company.Domain);
+        Assert.Null(result.Company.Type);
+        Assert.Null(result.Company.Country);
+        Assert.Equal("abuse@cloudflare.com", result.Abuse.Email);
+        Assert.Empty(Condition.MissingMembers([new Condition { ["abuse"] = new Condition { ["email"] = "x" } }], result));
+        // A term inside the object names the OBJECT, once, however many terms there are, and never matches.
+        var inside = new Condition { ["company"] = new Condition { ["type"] = "hosting", ["name"] = "x" } };
+        Assert.Equal(["company"], Condition.MissingMembers([inside], result));
+        Assert.False(Condition.Matches([inside], result));
+    }
+
+    [Theory]
+    [InlineData("lookup")]
+    [InlineData("batch")]
+    [InlineData("myIp")]
+    public async Task AnAnswerWithoutAnAbuseContactReadsItEmptyAndReportsItMissing(string call)
+    {
+        var body = Paid();
+        Assert.True(body.Remove("abuse"));
+
+        var result = await Read(call, body);
+
+        Assert.Equal(string.Empty, result.Abuse.Email);
+        Assert.Null(result.Abuse.Name);
+        Assert.Null(result.Abuse.Phone);
+        Assert.Equal("cloudflare.com", result.Company.Domain);
+        Assert.Empty(Condition.MissingMembers([new Condition { ["company"] = new Condition { ["domain"] = "x" } }], result));
+        var inside = new Condition { ["abuse"] = new Condition { ["phone"] = "x", ["email"] = "y" } };
+        Assert.Equal(["abuse"], Condition.MissingMembers([inside], result));
+        Assert.False(Condition.Matches([inside], result));
+    }
+
+    [Theory]
+    [InlineData("lookup")]
+    [InlineData("batch")]
+    [InlineData("myIp")]
+    public async Task AFreeAnswerReadsCompanyAndAbuseEmptyAndReportsBothMissing(string call)
+    {
+        var result = await Read(call, JsonNode.Parse(Stub.LookupBody(Ip))!.AsObject());
+
+        Assert.Equal(string.Empty, result.Company.Name);
+        Assert.Equal(string.Empty, result.Company.Domain);
+        Assert.Null(result.Company.Type);
+        Assert.Null(result.Company.Country);
+        Assert.Equal(string.Empty, result.Abuse.Email);
+        Assert.Null(result.Abuse.Name);
+        Assert.Equal(
+            ["company", "abuse"],
+            Condition.MissingMembers(
+                [
+                    new Condition { ["company"] = new Condition { ["name"] = "M247 LTD Vienna Infrastructure" } },
+                    new Condition { ["abuse"] = new Condition { ["email"] = "abuse@m247.ro" } },
+                ],
+                result));
+        Assert.False(Condition.Matches(
+            [new Condition { ["company"] = new Condition { ["name"] = "" } }], result));
+    }
+
+    [Fact]
+    public async Task ACompanyAndAbuseContactThatAreThereAreReadAsServedAndAreNoPlanGap()
+    {
+        var result = await Read("lookup", Paid());
+        var company = new Condition { ["company"] = new Condition { ["name"] = result.Company.Name } };
+        var abuse = new Condition { ["abuse"] = new Condition { ["email"] = result.Abuse.Email } };
+
+        Assert.NotEmpty(result.Company.Name);
+        Assert.NotEmpty(result.Abuse.Email);
+        Assert.Empty(Condition.MissingMembers([company, abuse], result));
+        Assert.True(Condition.Matches([company], result));
+        Assert.True(Condition.Matches([abuse], result));
+    }
+
+    [Theory]
+    [MemberData(nameof(UnreadableObjects))]
+    public async Task ACompanyOrAbuseContactThatIsNullOrNotAnObjectIsARetriedServerError(string member, string form)
+    {
+        var body = Paid();
+        body[member] = JsonNode.Parse(form);
+        var handler = new StubHandler(_ => StubHandler.Json(new Route(body.ToJsonString())));
+        using var client = Stub.Client(handler, new InternetDataClientOptions { Retries = 1, CacheEnabled = false });
+
+        var failure = await Assert.ThrowsAsync<InternetDataException>(() => client.LookupAsync(Ip));
+
+        Assert.Equal(ErrorKind.ServerError, failure.Kind);
+        Assert.Equal(200, failure.StatusCode);
         Assert.Equal(2, handler.Calls.Count);
     }
 

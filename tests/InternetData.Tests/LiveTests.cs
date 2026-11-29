@@ -31,7 +31,10 @@ public class LiveTests
         Assert.Equal("8.8.8.8", served.Ip);
         Assert.False(served.IsBogon);
         Assert.Equal(15169, served.Asn.Number);
-        // Absent, not false: these need a paid plan and this call carries no key.
+        // Absent, not false: these need a paid plan and this call carries no key. Company and abuse
+        // are absent too, and read empty.
+        Assert.Equal(string.Empty, served.Company.Name);
+        Assert.Equal(string.Empty, served.Abuse.Email);
         Assert.Null(served.IsHosting);
         Assert.False(served.IsHosting ?? false);
         Assert.Null(served.Location.City);

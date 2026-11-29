@@ -7,8 +7,8 @@ using Xunit;
 namespace InternetData.Tests;
 
 /// <summary>
-/// How long an answer stays cached: the client's TTL, except an answer past the trial or the
-/// overage cap, which a renewed trial or a raised cap ends, so it stays a minute at most, or the TTL
+/// How long an answer stays cached: the client's TTL, except an answer past a free key's full answers
+/// or the overage cap, which a new day or a raised cap ends, so it stays a minute at most, or the TTL
 /// where that is shorter. The cache's clock is moved rather than waited on, so each row pins the
 /// expiry to the instant: still cached a millisecond before it, asked again at it.
 /// </summary>
@@ -67,7 +67,7 @@ public class CacheLifeTests
         Assert.Equal(new[] { "/batch", "/" + Ip }, handler.Calls);
     }
 
-    // Unlimited's answer from the corpus with neither flag, then the one under test set.
+    // The corpus's free answer with neither flag, then the one under test set.
     private static string Body(string? flag, bool value)
     {
         var body = JsonNode.Parse(Stub.LookupBody(Ip))!.AsObject();

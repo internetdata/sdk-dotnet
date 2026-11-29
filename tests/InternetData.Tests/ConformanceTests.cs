@@ -16,8 +16,8 @@ public class ConformanceTests
 {
     // The database endpoints refuse with `rc` and the lookups with `error`, and the corpus holds
     // both, so each case runs against a call of each kind: a caller is never to know which
-    // envelope its refusal came in.
-    public static TheoryData<string> Calls() => new() { "lookup", "database" };
+    // envelope its refusal came in. The address, AS and domain lookups each answer every case.
+    public static TheoryData<string> Calls() => new() { "lookup", "lookupAsn", "lookupDomain", "database" };
 
     [Theory]
     [MemberData(nameof(Calls))]
@@ -223,8 +223,11 @@ public class ConformanceTests
     // The AS's `type` is held at its non-optional public type too, so an answer without it reads empty.
     private static readonly HashSet<string> HeldIn = ["asn.type"];
 
+    // So are the answer's `company` and `abuse`: an answer without one reads an empty object of its type.
+    private static readonly HashSet<string> HeldObjects = ["company", "abuse"];
+
     // Absent means "not in your plan", never false or zero, and that holds inside a shared object
-    // too: an Unlimited answer's location carries no city.
+    // too: a free answer's location carries no city.
     [Fact]
     public async Task ALookupPreservesAbsentVersusFalseAcrossEveryPlanShape()
     {
@@ -275,6 +278,16 @@ public class ConformanceTests
                 if (HeldFlags.Contains(field))
                 {
                     Assert.True(Read(answer, field) is false, $"{name}: {field} is held at bool, so absent reads false");
+                    continue;
+                }
+                if (HeldObjects.Contains(field))
+                {
+                    var held = Read(answer, field);
+                    Assert.True(
+                        field == "company"
+                            ? held is Company { Name: "", Domain: "", Type: null, Country: null }
+                            : held is AbuseContact { Email: "", Name: null, Phone: null, Address: null, Country: null, Network: null },
+                        $"{name}: {field} is held at its object type, so absent reads an empty one");
                     continue;
                 }
                 Assert.True(Read(answer, field) is null, $"{name}: {field} must be ABSENT, not false or zero");
@@ -591,8 +604,13 @@ public class ConformanceTests
 
     private static string? Kind(JsonElement errorCase) => errorCase.GetProperty("expect").GetProperty("kind").GetString();
 
-    private static Task Call(InternetDataClient client, string call)
-        => call == "lookup" ? client.LookupAsync("1.1.1.1") : client.Database.MetadataAsync("bogon_ip_v1");
+    private static Task Call(InternetDataClient client, string call) => call switch
+    {
+        "lookup" => client.LookupAsync("1.1.1.1"),
+        "lookupAsn" => client.LookupAsnAsync(15169),
+        "lookupDomain" => client.LookupDomainAsync("example.com"),
+        _ => client.Database.MetadataAsync("bogon_ip_v1"),
+    };
 
     // A top-level member by its wire name: a lookup's off the Result a caller reads, an AS's or a
     // domain's off the generated answer.

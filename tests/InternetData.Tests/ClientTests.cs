@@ -546,8 +546,8 @@ public class ClientTests
             var path = request.RequestUri!.AbsolutePath;
             return StubHandler.Json(new Route(path switch
             {
-                "/asn/9009" => Corpus.Case("lookup", "asn-unlimited-answer").GetProperty("body").GetRawText(),
-                "/domain/example.com" => Corpus.Case("lookup", "domain-unlimited-answer").GetProperty("body").GetRawText(),
+                "/asn/9009" => Corpus.Case("lookup", "asn-free-answer").GetProperty("body").GetRawText(),
+                "/domain/example.com" => Corpus.Case("lookup", "domain-free-answer").GetProperty("body").GetRawText(),
                 "/api/v1/entitlement" => EntitlementBody,
                 "/batch" => BatchAnswers.Of(StubHandler.Ips(request)),
                 _ => Stub.LookupBody("1.1.1.1"),
@@ -573,9 +573,9 @@ public class ClientTests
     {
         var handler = StubHandler.Lookups(new Dictionary<string, Route>
         {
-            ["asn/9009"] = new Route(Corpus.Case("lookup", "asn-unlimited-answer").GetProperty("body").GetRawText()),
+            ["asn/9009"] = new Route(Corpus.Case("lookup", "asn-free-answer").GetProperty("body").GetRawText()),
             ["domain/example.com"] = new Route(
-                Corpus.Case("lookup", "domain-unlimited-answer").GetProperty("body").GetRawText()),
+                Corpus.Case("lookup", "domain-free-answer").GetProperty("body").GetRawText()),
         });
         using var client = Stub.Client(handler);
 

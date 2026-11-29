@@ -55,8 +55,9 @@ public class LookupAnswerTests
     }
 
     // One member per case, left out and then sent as null, from an otherwise whole answer: a body
-    // missing several at once lets a decoder that defaults all but one of them pass. The eight flags
-    // and the AS's `type` are not here: an answer may lack them (HeldAbsentTests).
+    // missing several at once lets a decoder that defaults all but one of them pass. The eight flags,
+    // the AS's `type` and the answer's `company` and `abuse` are not here: an answer may lack them
+    // (HeldAbsentTests).
     public static TheoryData<string, string, string> RequiredMembers()
     {
         var data = new TheoryData<string, string, string>();
@@ -68,7 +69,7 @@ public class LookupAnswerTests
             }
         }
         Add("lookup", "", "ip", "is_bogon", "is_tor", "is_relay", "is_anycast", "tor", "relay", "location", "asn",
-            "company", "hostname", "abuse");
+            "hostname");
         Add("lookup", "location", "continent", "continent_name", "country", "country_name", "timezone",
             "currency_code", "currency_name", "currency_symbol", "flag_emoji", "flag_unicode");
         Add("lookup", "asn", "asn", "name", "domain", "prefix", "country", "rpki_status");

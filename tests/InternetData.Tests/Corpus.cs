@@ -279,11 +279,11 @@ internal static class Stub
         IReadOnlyDictionary<string, string>? headers = null)
         => new() { [ip] = new Route(body, status, headers) };
 
-    // The corpus's Unlimited answer, every member a lookup must carry and no other, for another
+    // The corpus's free answer, every member a lookup must carry and no other, for another
     // address and with VPN IP's flag set where a test needs one.
     internal static string LookupBody(string ip, bool? isVpn = null)
     {
-        var body = JsonNode.Parse(Corpus.Case("lookup", "unlimited-answer").GetProperty("body").GetRawText())!.AsObject();
+        var body = JsonNode.Parse(Corpus.Case("lookup", "free-answer").GetProperty("body").GetRawText())!.AsObject();
         body["ip"] = ip;
         if (isVpn is { } flag)
         {
