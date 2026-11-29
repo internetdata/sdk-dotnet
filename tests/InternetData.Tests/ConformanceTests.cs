@@ -213,25 +213,16 @@ public class ConformanceTests
         Assert.Empty(handler.Calls);
     }
 
-    // The eight flags are held at their non-optional public type until the next major, so an absent one
-    // reads false, and the corpus's `absent` check asserts that for these alone.
-    private static readonly HashSet<string> HeldFlags =
-    [
-        "is_bot", "is_carrier", "is_satellite", "is_ssh", "is_smtp", "is_web", "is_dns_resolver", "is_bittorrent",
-    ];
-
-    // The AS's `type` is held at its non-optional public type too, so an answer without it reads empty.
-    private static readonly HashSet<string> HeldIn = ["asn.type"];
-
-    // So are the answer's `company` and `abuse`: an answer without one reads an empty object of its type.
-    private static readonly HashSet<string> HeldObjects = ["company", "abuse"];
-
-    // Absent means "not in your plan", never false or zero, and that holds inside a shared object
-    // too: a free answer's location carries no city.
+    // Absent means "not in your plan", never false, empty or zero, and that holds inside a shared object
+    // too: a free answer's location carries no city. The eight flags, the AS's `type`, the company and
+    // the abuse contact read absent like every other member. An answer with `cap_reached` true raises,
+    // so its `expect` is the error's and the answer it checks is the error's `result`: a suite that
+    // ignored `raises` would read none of those cases and pass.
     [Fact]
     public async Task ALookupPreservesAbsentVersusFalseAcrossEveryPlanShape()
     {
         var calls = new HashSet<string>();
+        var raised = 0;
         foreach (var c in Corpus.Section("lookup"))
         {
             var name = c.GetProperty("name").GetString()!;
@@ -251,70 +242,84 @@ public class ConformanceTests
             var handler = StubHandler.Lookups(
                 Stub.Route(path, c.GetProperty("body").GetRawText(), c.GetProperty("status").GetInt32()));
             using var client = Stub.Client(handler);
-            object answer = call switch
-            {
-                "lookup" => await client.LookupAsync(target),
-                "lookupAsn" => await client.LookupAsnAsync(uint.Parse(target, CultureInfo.InvariantCulture)),
-                _ => await client.LookupDomainAsync(target),
-            };
-            Assert.Single(handler.Calls);
-
             var expect = c.GetProperty("expect");
-            foreach (var field in expect.GetProperty("present").EnumerateObject())
+            var repeat = c.TryGetProperty("repeat", out var times) ? times.GetInt32() : 1;
+            for (var turn = 0; turn < repeat; turn++)
             {
-                Corpus.AssertWire(field.Value, Read(answer, field.Name), $"{name}: {field.Name}");
-            }
-            foreach (var field in Strings(expect, "objects"))
-            {
-                Assert.True(Read(answer, field) is not null, $"{name}: {field} must be present");
-            }
-            foreach (var field in Strings(expect, "empty"))
-            {
-                var wire = Corpus.AsWire(Read(answer, field));
-                Assert.True(wire is "{}" or "[]", $"{name}: {field} must be present and empty, got {wire}");
-            }
-            foreach (var field in Strings(expect, "absent"))
-            {
-                if (HeldFlags.Contains(field))
+                var read = expect;
+                object answer;
+                if (expect.TryGetProperty("raises", out var raises))
                 {
-                    Assert.True(Read(answer, field) is false, $"{name}: {field} is held at bool, so absent reads false");
-                    continue;
-                }
-                if (HeldObjects.Contains(field))
-                {
-                    var held = Read(answer, field);
-                    Assert.True(
-                        field == "company"
-                            ? held is Company { Name: "", Domain: "", Type: null, Country: null }
-                            : held is AbuseContact { Email: "", Name: null, Phone: null, Address: null, Country: null, Network: null },
-                        $"{name}: {field} is held at its object type, so absent reads an empty one");
-                    continue;
-                }
-                Assert.True(Read(answer, field) is null, $"{name}: {field} must be ABSENT, not false or zero");
-            }
-            if (expect.TryGetProperty("absentIn", out var absentIn))
-            {
-                foreach (var owner in absentIn.EnumerateObject())
-                {
-                    var parent = Read(answer, owner.Name);
-                    Assert.True(parent is not null, $"{name}: {owner.Name} must be present");
-                    foreach (var field in owner.Value.EnumerateArray().Select(v => v.GetString()!))
+                    var error = await Assert.ThrowsAnyAsync<InternetDataException>(() => LookupAnswer(client, call, target));
+                    Assert.True(raises.GetProperty("kind").GetString() == Wire(error.Kind), $"{name}: kind {error.Kind}");
+                    Assert.True(raises.GetProperty("retryable").GetBoolean() == error.Retryable, $"{name}: retryable");
+                    Assert.Equal(raises.GetProperty("status").GetInt32(), error.StatusCode);
+                    Assert.True(raises.GetProperty("message").GetString() == error.Message, $"{name}: message {error.Message}");
+                    answer = call switch
                     {
-                        if (HeldIn.Contains($"{owner.Name}.{field}"))
-                        {
-                            Assert.True(
-                                Corpus.Field(parent, field) is "",
-                                $"{name}: {owner.Name}.{field} is held at string, so absent reads empty");
-                            continue;
-                        }
-                        Assert.True(
-                            Corpus.Field(parent, field) is null,
-                            $"{name}: {owner.Name}.{field} must be ABSENT, not false or zero");
-                    }
+                        "lookup" => Assert.IsType<CappedAnswerException<Result>>(error).Result,
+                        "lookupAsn" => Assert.IsType<CappedAnswerException<AsnLookupResponse>>(error).Result,
+                        _ => (object)Assert.IsType<CappedAnswerException<DomainLookupResponse>>(error).Result,
+                    };
+                    read = expect.GetProperty("result");
+                    raised++;
+                }
+                else
+                {
+                    answer = await LookupAnswer(client, call, target);
+                }
+                AssertRead(name, answer, read);
+            }
+            // The default retries are 2, so a capped answer asked again would count here.
+            Assert.Equal(
+                expect.TryGetProperty("httpRequests", out var requests) ? requests.GetInt32() : 1,
+                handler.Calls.Count);
+        }
+        Assert.Equal(new[] { "lookup", "lookupAsn", "lookupDomain" }, calls.Order().ToArray());
+        Assert.Equal(6, raised);
+    }
+
+    private static async Task<object> LookupAnswer(InternetDataClient client, string call, string target)
+        => call switch
+        {
+            "lookup" => await client.LookupAsync(target),
+            "lookupAsn" => await client.LookupAsnAsync(uint.Parse(target, CultureInfo.InvariantCulture)),
+            _ => await client.LookupDomainAsync(target),
+        };
+
+    private static void AssertRead(string name, object answer, JsonElement expect)
+    {
+        foreach (var field in expect.GetProperty("present").EnumerateObject())
+        {
+            Corpus.AssertWire(field.Value, Read(answer, field.Name), $"{name}: {field.Name}");
+        }
+        foreach (var field in Strings(expect, "objects"))
+        {
+            Assert.True(Read(answer, field) is not null, $"{name}: {field} must be present");
+        }
+        foreach (var field in Strings(expect, "empty"))
+        {
+            var wire = Corpus.AsWire(Read(answer, field));
+            Assert.True(wire is "{}" or "[]", $"{name}: {field} must be present and empty, got {wire}");
+        }
+        foreach (var field in Strings(expect, "absent"))
+        {
+            Assert.True(Read(answer, field) is null, $"{name}: {field} must be ABSENT, not false, empty or zero");
+        }
+        if (expect.TryGetProperty("absentIn", out var absentIn))
+        {
+            foreach (var owner in absentIn.EnumerateObject())
+            {
+                var parent = Read(answer, owner.Name);
+                Assert.True(parent is not null, $"{name}: {owner.Name} must be present");
+                foreach (var field in owner.Value.EnumerateArray().Select(v => v.GetString()!))
+                {
+                    Assert.True(
+                        Corpus.Field(parent, field) is null,
+                        $"{name}: {owner.Name}.{field} must be ABSENT, not false, empty or zero");
                 }
             }
         }
-        Assert.Equal(new[] { "lookup", "lookupAsn", "lookupDomain" }, calls.Order().ToArray());
     }
 
     [Fact]
@@ -357,6 +362,63 @@ public class ConformanceTests
             Assert.Equal(expect.GetProperty("errorKinds").GetProperty(ip).GetString(), Wire(got[ip].Error!.Kind));
         }
         Assert.False(got["1.1.1.1"].Result!.IsBogon);
+    }
+
+    // An entry answered with cap_reached true is that entry's error, never retried, carrying the
+    // answer as its result, and the batch still returns: fresh, and from the cache on the second call.
+    [Theory]
+    [InlineData("a-capped-entry-raises-and-the-batch-returns")]
+    [InlineData("a-capped-entry-cache-hit-raises-again")]
+    public async Task ACappedEntryRaisesAndTheBatchReturns(string name)
+    {
+        var c = Corpus.Case("batch", name);
+        var routes = new Dictionary<string, Route>();
+        foreach (var ip in Inputs(c))
+        {
+            routes[ip] = new Route(Stub.LookupBody(ip));
+        }
+        foreach (var served in c.GetProperty("serve").EnumerateObject())
+        {
+            routes[served.Name] = new Route(served.Value.GetRawText());
+        }
+        var handler = StubHandler.Lookups(routes);
+        // The default retries are 2: a capped entry asked again would count in the requests.
+        using var client = Stub.Client(handler);
+        var expect = c.GetProperty("expect");
+        var errors = expect.GetProperty("errorKeys").EnumerateArray().Select(v => v.GetString()!).ToArray();
+        Assert.NotEmpty(errors);
+
+        for (var turn = 0; turn < (c.TryGetProperty("repeat", out var times) ? times.GetInt32() : 1); turn++)
+        {
+            var got = await client.LookupBatchAsync(Inputs(c));
+
+            Assert.Equal(Strings(expect, "keys"), got.Keys.ToArray());
+            foreach (var ip in Inputs(c).Except(errors))
+            {
+                Assert.True(got[ip].IsSuccess, $"{ip} should be answered for itself");
+            }
+            foreach (var ip in errors)
+            {
+                var entry = got[ip];
+                Assert.False(entry.IsSuccess, $"{ip} should carry its error");
+                Assert.Null(entry.Result);
+                var error = entry.Error!;
+                Assert.Equal(expect.GetProperty("errorKinds").GetProperty(ip).GetString(), Wire(error.Kind));
+                var raises = expect.GetProperty("errorRaises").GetProperty(ip);
+                Assert.Equal(raises.GetProperty("kind").GetString(), Wire(error.Kind));
+                Assert.Equal(raises.GetProperty("retryable").GetBoolean(), error.Retryable);
+                Assert.Equal(raises.GetProperty("status").GetInt32(), error.StatusCode);
+                Assert.Equal(raises.GetProperty("message").GetString(), error.Message);
+                var answer = Assert.IsType<CappedAnswerException<Result>>(error).Result;
+                foreach (var member in expect.GetProperty("errorResults").GetProperty(ip).GetProperty("present").EnumerateObject())
+                {
+                    Corpus.AssertWire(member.Value, Corpus.Member(answer, member.Name), $"{ip}: {member.Name}");
+                }
+                Assert.Same(error, Assert.Throws<CappedAnswerException<Result>>(() => entry.GetResultOrThrow()));
+            }
+        }
+
+        Assert.Equal(expect.GetProperty("httpRequests").GetInt32(), handler.Calls.Count);
     }
 
     [Fact]

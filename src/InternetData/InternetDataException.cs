@@ -69,6 +69,38 @@ public class InternetDataException : Exception
 }
 
 /// <summary>
+/// The answer has the basics alone: the organization's lookups with every field are used up, which
+/// is a free key's full answers for the UTC day, or a paid key's quota or overage cap.
+/// </summary>
+/// <remarks>
+/// <para>Raised for any answer whose <c>cap_reached</c> is true: a lookup, <c>MyIpAsync</c> with a
+/// key, an AS, a domain and, as that entry's <see cref="BatchResult.Error"/>, a batch entry, whether
+/// the answer is fresh or from the cache. Its <see cref="InternetDataException.Kind"/> is
+/// <see cref="ErrorKind.QuotaExceeded"/>, its status 200, and it is never retried and never
+/// retryable. There is no option that turns it off: a program that wants the basics catches it and
+/// reads <see cref="Result"/>.</para>
+/// <para>A bogon, and an answer to a call with no key, never carry the flag, so neither raises it.</para>
+/// </remarks>
+/// <typeparam name="TAnswer">
+/// What the call answers: <see cref="InternetData.Result"/> for an address and <c>MyIpAsync</c>,
+/// <see cref="AsnLookupResponse"/> for an AS and <see cref="DomainLookupResponse"/> for a domain.
+/// </typeparam>
+public sealed class CappedAnswerException<TAnswer> : InternetDataException
+{
+    /// <summary>The words every capped answer raises with.</summary>
+    internal const string Words = "this organization's lookups with every field are used up; this answer has the basics";
+
+    internal CappedAnswerException(TAnswer result)
+        : base(ErrorKind.QuotaExceeded, Words, 200)
+    {
+        this.Result = result;
+    }
+
+    /// <summary>The answer, with the basics: <c>CapReached</c> is true and every other member the plan allows is there.</summary>
+    public TAnswer Result { get; }
+}
+
+/// <summary>
 /// The authorization server refused an OAuth request: an answer in the 4xx range whose body names
 /// an RFC 6749 error code.
 /// </summary>

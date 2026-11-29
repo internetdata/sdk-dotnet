@@ -141,6 +141,89 @@ public class MiddlewareTests
         Assert.True((await closed.EvaluateAsync(Req.Of()))!.Blocked);
     }
 
+    // The corpus's capped case: a capped lookup is a failed one. Nothing is attached, the request
+    // fails open (a failClosed middleware refuses it), and one error-level log names quota_exceeded
+    // per 60 seconds however many requests fail open. Asked through a client with a cache and the
+    // default retries, so a capped answer served from the cache or retried would show.
+    [Fact]
+    public async Task ACappedLookupFailsOpenWithNothingAttachedAndLogsQuotaExceededOnceAMinute()
+    {
+        var c = Middleware.GetProperty("capped");
+        var expect = c.GetProperty("expect");
+        Assert.False(expect.GetProperty("attached").GetBoolean());
+        Assert.Equal("next", expect.GetProperty("failOpen").GetString());
+        Assert.Equal("refuse", expect.GetProperty("failClosed").GetString());
+        var log = expect.GetProperty("log");
+        Assert.Equal("error", log.GetProperty("level").GetString());
+        var every = TimeSpan.FromSeconds(log.GetProperty("atMostPerSeconds").GetInt32());
+        var body = c.GetProperty("body").GetRawText();
+        var ip = c.GetProperty("body").GetProperty("ip").GetString()!;
+        var conditions = new[] { new Condition { ["is_vpn"] = true } };
+        var clock = new MovableClock();
+
+        Core<Req> Build(bool failClosed, List<string> errors, List<string> warnings)
+        {
+            var handler = StubHandler.Lookups(Stub.Route(ip, body));
+            return new Core<Req>(
+                new MiddlewareOptions<Req>
+                {
+                    Client = Stub.Client(handler, new InternetDataClientOptions { CacheClock = clock }),
+                    IpSelector = _ => ip,
+                    BlockCondition = conditions,
+                    FailClosed = failClosed,
+                    OnError = errors.Add,
+                    OnWarn = warnings.Add,
+                },
+                Select.Default,
+                clock);
+        }
+
+        var errors = new List<string>();
+        var warnings = new List<string>();
+        var open = Build(false, errors, warnings);
+        for (var request = 0; request < 5; request++)
+        {
+            var lookup = await open.EvaluateAsync(Req.Of());
+
+            Assert.NotNull(lookup);
+            Assert.False(lookup!.Blocked);
+            Assert.Null(lookup.Result);
+            Assert.IsType<CappedAnswerException<Result>>(lookup.Error);
+        }
+        Assert.Single(errors);
+        Assert.Contains(log.GetProperty("names").GetString()!, errors[0]);
+        clock.UtcNow += every - TimeSpan.FromMilliseconds(1);
+        await open.EvaluateAsync(Req.Of());
+        Assert.Single(errors);
+        clock.UtcNow += TimeSpan.FromMilliseconds(1);
+        await open.EvaluateAsync(Req.Of());
+        Assert.Equal(2, errors.Count);
+        Assert.Empty(warnings);
+
+        var closedErrors = new List<string>();
+        var closed = Build(true, closedErrors, warnings);
+        Assert.True((await closed.EvaluateAsync(Req.Of()))!.Blocked);
+        Assert.Single(closedErrors);
+        // Each middleware keeps its own minute.
+        Assert.Equal(2, errors.Count);
+    }
+
+    // Any other failure is not the capped one's loud signal.
+    [Fact]
+    public async Task AnotherFailedLookupLogsNoError()
+    {
+        var errors = new List<string>();
+        var core = CoreFor(new MiddlewareOptions<Req>
+        {
+            Client = Serving(PublicIp, """{"error":"boom"}""", 500),
+            IpSelector = _ => PublicIp,
+            OnError = errors.Add,
+        });
+
+        Assert.NotNull((await core.EvaluateAsync(Req.Of()))!.Error);
+        Assert.Empty(errors);
+    }
+
     [Fact]
     public async Task APrivateClientAddressWarnsOnceAndNeverReachesTheNetwork()
     {
@@ -294,6 +377,11 @@ public class MiddlewareTests
     }
 
     private static readonly HashSet<string> BoundKeys = new() { "gte", "gt", "lte", "lt" };
+
+    private sealed class MovableClock : Microsoft.Extensions.Internal.ISystemClock
+    {
+        public DateTimeOffset UtcNow { get; set; } = new(2026, 11, 29, 0, 0, 0, TimeSpan.Zero);
+    }
 
     private static IReadOnlyList<Condition> ToConditions(JsonElement raw)
     {

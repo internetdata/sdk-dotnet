@@ -223,8 +223,18 @@ public sealed class InternetDataClient : IDisposable
     /// The lookup failed. Read <see cref="InternetDataException.Kind"/>. Anything but an IP address
     /// is refused as <see cref="ErrorKind.BadRequest"/> before any request.
     /// </exception>
+    /// <exception cref="CappedAnswerException{TAnswer}">
+    /// The answer has the basics alone, because the organization's lookups with every field are used
+    /// up (<see cref="ErrorKind.QuotaExceeded"/>, status 200, never retried). Its
+    /// <see cref="CappedAnswerException{TAnswer}.Result"/> is the answer. Catching it is the one way
+    /// to carry on; no option turns it off. A bogon and a call with no key never raise it.
+    /// </exception>
     public async Task<Result> LookupAsync(
         string ip, LookupOptions? options, CancellationToken cancellationToken = default)
+        => Capped(await LookupOneAsync(ip, options, cancellationToken).ConfigureAwait(false));
+
+    private async Task<Result> LookupOneAsync(
+        string ip, LookupOptions? options, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ip);
         Wire.CheckRetries(options?.Retries);
@@ -290,6 +300,17 @@ public sealed class InternetDataClient : IDisposable
         }
     }
 
+    // An answer whose cap_reached is true is a failed lookup: it raises, fresh or from the cache, and
+    // still lands in the cache (LifeOf), so every hit within its minute raises again.
+    private static Result Capped(Result result)
+        => result.CapReached == true ? throw new CappedAnswerException<Result>(result) : result;
+
+    // A batch entry's value: the answer, or the capped one's error.
+    private static BatchResult Entry(Result result)
+        => result.CapReached == true
+            ? BatchResult.Failed(new CappedAnswerException<Result>(result))
+            : BatchResult.Found(result);
+
     // One GET for one address, cached once it answers. The agent goes in the query as it is, so
     // one past the API's 1024 characters is sent for the API to cut, never refused here.
     private async Task<Result> FetchAsync(
@@ -335,12 +356,12 @@ public sealed class InternetDataClient : IDisposable
     /// <summary>The longest an answer past a free key's full answers or the overage cap stays cached.</summary>
     internal static readonly TimeSpan ReducedAnswerLife = TimeSpan.FromSeconds(60);
 
-    // An answer with the basics because a free key's full answers for the UTC day are used or the
-    // overage cap is reached holds only until the cap is raised or a paid plan begins, so it is
-    // kept a minute at most rather than the whole TTL. It is still kept, so a busy address is not
-    // asked again on every lookup.
+    // An answer with the basics because the organization's allowance is used (a free key's full
+    // answers for the UTC day, a paid key's quota or overage cap) holds only until a new day, a
+    // raised cap or an upgrade, so it is kept a minute at most rather than the whole TTL. It is
+    // still kept, so a busy address is asked once a minute and not on every lookup.
     internal static TimeSpan LifeOf(Result result, TimeSpan ttl)
-        => (result.TrialExpired == true || result.CapReached == true) && ttl > ReducedAnswerLife
+        => result.CapReached == true && ttl > ReducedAnswerLife
             ? ReducedAnswerLife
             : ttl;
 
@@ -391,15 +412,20 @@ public sealed class InternetDataClient : IDisposable
     /// <exception cref="InternetDataException">
     /// The lookup failed. Read <see cref="InternetDataException.Kind"/>.
     /// </exception>
-    public Task<AsnLookupResponse> LookupAsnAsync(
+    /// <exception cref="CappedAnswerException{TAnswer}">
+    /// The answer has the basics alone, because the organization's lookups with every field are used
+    /// up. Its <see cref="CappedAnswerException{TAnswer}.Result"/> is the answer.
+    /// </exception>
+    public async Task<AsnLookupResponse> LookupAsnAsync(
         uint asn, LookupOptions? options, CancellationToken cancellationToken = default)
     {
         RefuseAgent(options, nameof(LookupAsnAsync));
-        return Wire.ExecuteAsync(
+        var answer = await Wire.ExecuteAsync(
             Wire.CheckRetries(options?.Retries) ?? retries,
             Wire.TimeoutFor(options?.RequestTimeout, requestTimeout),
             ct => wire.LookupAsnAsync(asn.ToString(CultureInfo.InvariantCulture), ct),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+        return answer.CapReached == true ? throw new CappedAnswerException<AsnLookupResponse>(answer) : answer;
     }
 
     /// <summary>Look up one domain with the client's defaults.</summary>
@@ -419,16 +445,21 @@ public sealed class InternetDataClient : IDisposable
     /// <exception cref="InternetDataException">
     /// The lookup failed. Read <see cref="InternetDataException.Kind"/>.
     /// </exception>
-    public Task<DomainLookupResponse> LookupDomainAsync(
+    /// <exception cref="CappedAnswerException{TAnswer}">
+    /// The answer has the basics alone, because the organization's lookups with every field are used
+    /// up. Its <see cref="CappedAnswerException{TAnswer}.Result"/> is the answer.
+    /// </exception>
+    public async Task<DomainLookupResponse> LookupDomainAsync(
         string domain, LookupOptions? options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(domain);
         RefuseAgent(options, nameof(LookupDomainAsync));
-        return Wire.ExecuteAsync(
+        var answer = await Wire.ExecuteAsync(
             Wire.CheckRetries(options?.Retries) ?? retries,
             Wire.TimeoutFor(options?.RequestTimeout, requestTimeout),
             ct => wire.LookupDomainAsync(domain, ct),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+        return answer.CapReached == true ? throw new CappedAnswerException<DomainLookupResponse>(answer) : answer;
     }
 
     /// <summary>Look up the address this client is calling from, with the client's defaults.</summary>
@@ -451,13 +482,17 @@ public sealed class InternetDataClient : IDisposable
     /// <exception cref="InternetDataException">
     /// The lookup failed. Read <see cref="InternetDataException.Kind"/>.
     /// </exception>
-    public Task<Result> MyIpAsync(
+    /// <exception cref="CappedAnswerException{TAnswer}">
+    /// The answer has the basics alone, because the organization's lookups with every field are used
+    /// up. Its <see cref="CappedAnswerException{TAnswer}.Result"/> is the answer.
+    /// </exception>
+    public async Task<Result> MyIpAsync(
         LookupOptions? options, CancellationToken cancellationToken = default)
-        => Wire.ExecuteAsync(
+        => Capped(await Wire.ExecuteAsync(
             Wire.CheckRetries(options?.Retries) ?? retries,
             Wire.TimeoutFor(options?.RequestTimeout, requestTimeout),
             async ct => Result.Of(await wire.LookupMyIpAsync(AgentOf(options?.UserAgent), ct).ConfigureAwait(false)),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false));
 
     /// <summary>What this client's key is entitled to, with the client's defaults.</summary>
     public Task<Entitlement> MyEntitlementAsync(CancellationToken cancellationToken = default)
@@ -515,7 +550,10 @@ public sealed class InternetDataClient : IDisposable
     /// first seen in the input. The batch endpoint needs a paid plan: without a key every address in
     /// a request of two or more carries an <see cref="ErrorKind.Unauthorized"/> error, and a
     /// free-plan key's request of two or more a <see cref="ErrorKind.BadRequest"/> (HTTP 402). A
-    /// request of one address is answered as its lookup would be.
+    /// request of one address is answered as its lookup would be. An entry whose answer has the basics
+    /// alone, because the organization's lookups with every field are used up, is that entry's error:
+    /// a <see cref="CappedAnswerException{TAnswer}"/> holding the answer, whether it is fresh or from
+    /// the cache, and the batch still returns.
     /// </remarks>
     /// <exception cref="InternetDataException">
     /// <see cref="BatchOptions.Concurrency"/> is below 1, refused as
@@ -613,7 +651,7 @@ public sealed class InternetDataClient : IDisposable
                 {
                     if (cache.TryGetValue(pair.Key, out Result? hit) && hit is not null)
                     {
-                        answers[pair.Key] = BatchResult.Found(hit);
+                        answers[pair.Key] = Entry(hit);
                         continue;
                     }
                     if (flights.TryGetValue(pair.Key, out var inAir))
@@ -684,7 +722,7 @@ public sealed class InternetDataClient : IDisposable
         {
             try
             {
-                return BatchResult.Found(await flight.Task.WaitAsync(cancellationToken).ConfigureAwait(false));
+                return Entry(await flight.Task.WaitAsync(cancellationToken).ConfigureAwait(false));
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
@@ -736,7 +774,7 @@ public sealed class InternetDataClient : IDisposable
             {
                 var result = Result.Of(served);
                 Remember(key, result);
-                answers[key] = BatchResult.Found(result);
+                answers[key] = Entry(result);
                 continue;
             }
             if (body.Errors.TryGetValue(ip, out var failed))

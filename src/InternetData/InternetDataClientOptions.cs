@@ -26,8 +26,9 @@ public sealed class InternetDataClientOptions
 
     /// <summary>
     /// How long an answer stays fresh. Default 1 hour. An answer whose
-    /// <see cref="Result.TrialExpired"/> or <see cref="Result.CapReached"/> is true stays a minute
-    /// at most, since a raised cap or a paid plan ends it.
+    /// <see cref="Result.CapReached"/> is true stays a minute at most, since a new UTC day, a raised
+    /// cap or a paid plan ends it, and each lookup that finds it there raises
+    /// <see cref="CappedAnswerException{TAnswer}"/> again.
     /// </summary>
     public TimeSpan CacheTtl { get; set; } = TimeSpan.FromHours(1);
 

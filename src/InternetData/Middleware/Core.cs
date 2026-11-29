@@ -84,6 +84,12 @@ public class MiddlewareOptions<TRequest>
     public Action<string>? OnWarn { get; set; }
 
     /// <summary>
+    /// Where error-level messages go: the one a capped lookup raises, at most once a minute. Defaults
+    /// to Console.Error.
+    /// </summary>
+    public Action<string>? OnError { get; set; }
+
+    /// <summary>
     /// Send the request's own <c>User-Agent</c> with its lookup when it names a crawler, and never
     /// refuse a request whose answer's <see cref="Result.UserAgent"/> verdict is
     /// <see cref="Verdict.Verified"/>, whatever <see cref="BlockCondition"/> matches; the answer is
@@ -118,7 +124,9 @@ public sealed class Core<TRequest>
     private readonly Func<TRequest, string?> selector;
     private readonly IReadOnlyList<Condition>? condition;
     private readonly ConcurrentDictionary<string, bool> warned = new();
-    private readonly ISystemClock? agentsClock;
+    private readonly ISystemClock? clock;
+    private readonly object cappedGate = new();
+    private DateTimeOffset? cappedLoggedAt;
     private AgentMemory? agents;
 
     /// <param name="options">How the middleware behaves.</param>
@@ -130,11 +138,11 @@ public sealed class Core<TRequest>
     {
     }
 
-    // The suite moves the clock the crawler agents' hour is read from.
+    // The suite moves the clock the crawler agents' hour and the capped log's minute are read from.
     internal Core(
-        MiddlewareOptions<TRequest> options, Func<TRequest, string?> defaultIpSelector, ISystemClock? agentsClock)
+        MiddlewareOptions<TRequest> options, Func<TRequest, string?> defaultIpSelector, ISystemClock? clock)
     {
-        this.agentsClock = agentsClock;
+        this.clock = clock;
         Condition.Validate(options.BlockCondition);
         this.options = options;
         this.condition = options.BlockCondition;
@@ -156,8 +164,10 @@ public sealed class Core<TRequest>
     /// </summary>
     /// <remarks>
     /// A failed LOOKUP is not thrown: it lands on <see cref="Lookup.Error"/> and the request is let
-    /// through. What CAN throw is a misconfiguration - a condition naming a member the plan does
-    /// not serve, with <c>OnMissingField</c> set to Throw.
+    /// through. A capped lookup is a failed one: it raises <see cref="CappedAnswerException{TAnswer}"/>
+    /// in the client, so nothing is attached, <c>FailClosed</c> refuses, and <c>OnError</c> hears
+    /// <c>quota_exceeded</c> at most once a minute. What CAN throw is a misconfiguration - a
+    /// condition naming a member the plan does not serve, with <c>OnMissingField</c> set to Throw.
     /// </remarks>
     public Task<Lookup?> EvaluateAsync(
         TRequest request, CancellationToken cancellationToken = default)
@@ -205,6 +215,10 @@ public sealed class Core<TRequest>
         }
         catch (InternetDataException e)
         {
+            if (e is CappedAnswerException<Result>)
+            {
+                ReportCapped();
+            }
             return new Lookup(options.FailClosed, ip, null, e);
         }
         if (condition is not null)
@@ -227,7 +241,32 @@ public sealed class Core<TRequest>
     }
 
     private AgentMemory AgentsOf()
-        => LazyInitializer.EnsureInitialized(ref agents, () => new AgentMemory(agentsClock))!;
+        => LazyInitializer.EnsureInitialized(ref agents, () => new AgentMemory(clock))!;
+
+    // The one loud signal a site that fails open gives: every capped lookup fails, and saying so on
+    // each request would be an outage of its own, so it is said once a minute per middleware.
+    private void ReportCapped()
+    {
+        lock (cappedGate)
+        {
+            var now = clock?.UtcNow ?? DateTimeOffset.UtcNow;
+            if (cappedLoggedAt is { } last && now - last < CappedLogEvery)
+            {
+                return;
+            }
+            cappedLoggedAt = now;
+        }
+        var message = "quota_exceeded: " + CappedAnswerException<Result>.Words + ", so the lookup failed and nothing "
+            + "was attached to the request";
+        if (options.OnError is not null)
+        {
+            options.OnError(message);
+            return;
+        }
+        Console.Error.WriteLine($"[internetdata] error: {message}");
+    }
+
+    private static readonly TimeSpan CappedLogEvery = TimeSpan.FromSeconds(60);
 
     private void ReportMissing(Result result, bool unsentAgent)
     {

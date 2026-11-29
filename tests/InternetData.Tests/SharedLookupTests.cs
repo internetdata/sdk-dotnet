@@ -165,6 +165,9 @@ internal sealed class GateHandler : HttpMessageHandler
 
     internal int Status { get; set; } = 200;
 
+    // Every answer past the organization's full lookups: the basics, with cap_reached true.
+    internal bool Capped { get; set; }
+
     internal IReadOnlyList<string> Calls
     {
         get
@@ -214,7 +217,27 @@ internal sealed class GateHandler : HttpMessageHandler
             return StubHandler.Json(new Route("""{"error":"the stub failed"}""", Status));
         }
         return ips.Count > 0
-            ? StubHandler.Json(new Route(BatchAnswers.Of(ips)))
-            : StubHandler.Json(new Route(Stub.LookupBody(request.RequestUri!.AbsolutePath.TrimStart('/'))));
+            ? StubHandler.Json(new Route(Capped ? CapBatch(BatchAnswers.Of(ips)) : BatchAnswers.Of(ips)))
+            : StubHandler.Json(new Route(Capped
+                ? CappedBody(request.RequestUri!.AbsolutePath.TrimStart('/'))
+                : Stub.LookupBody(request.RequestUri!.AbsolutePath.TrimStart('/'))));
+    }
+
+    // The corpus's free answer with cap_reached true, as a capped key is answered.
+    internal static string CappedBody(string ip)
+    {
+        var body = System.Text.Json.Nodes.JsonNode.Parse(Stub.LookupBody(ip))!.AsObject();
+        body["cap_reached"] = true;
+        return body.ToJsonString();
+    }
+
+    private static string CapBatch(string batch)
+    {
+        var body = System.Text.Json.Nodes.JsonNode.Parse(batch)!.AsObject();
+        foreach (var (_, entry) in body["results"]!.AsObject())
+        {
+            entry!["cap_reached"] = true;
+        }
+        return body.ToJsonString();
     }
 }
