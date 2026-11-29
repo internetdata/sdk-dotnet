@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.0.0 - 2026-11-29
+
+### Breaking changes
+
+- Raise a capped answer as quota_exceeded, with the answer as its result ([`71ea547`](https://github.com/internetdata/sdk-dotnet/commit/71ea5474504465acfa1f79f05cdbb3a5aa2a2b62))
+- Read a missing flag, AS type, company or abuse contact as null, and drop trialExpired ([`2770a6b`](https://github.com/internetdata/sdk-dotnet/commit/2770a6bf5177c2465413419f64a921daafbc1f21))
+
+### Features
+
+- Middleware: a capped lookup fails open with nothing attached, and OnError hears quota_exceeded at most once a minute ([`71ea547`](https://github.com/internetdata/sdk-dotnet/commit/71ea5474504465acfa1f79f05cdbb3a5aa2a2b62))
+
 ## 3.5.0 - 2026-11-29
 
 ### Fixes
