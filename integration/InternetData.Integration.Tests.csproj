@@ -19,9 +19,9 @@
          anything published satisfies it. The runner overrides this with the newest published
          version for the run, so a daily run keeps testing what is newest rather than the lowest
          version the range happens to admit. Its floor is the first release with the API the
-         suite calls (3.0.0 opened the vocabularies): a C# test naming a member an older
+         suite calls (4.0.0 raises CappedAnswerException): a C# test naming a member an older
          version lacks does not compile. -->
-    <InternetDataVersion Condition="'$(InternetDataVersion)' == ''">[3.0.0,4.0.0)</InternetDataVersion>
+    <InternetDataVersion Condition="'$(InternetDataVersion)' == ''">[4.0.0,5.0.0)</InternetDataVersion>
   </PropertyGroup>
 
   <ItemGroup>

@@ -4,8 +4,10 @@ namespace InternetData.Integration;
 
 // The published package looking addresses, an AS and a domain up, without a key against staging
 // and prod, and with the CI key against staging. That key's organization is on the free plan, whose
-// full answers for the UTC day every SDK's run shares, so nothing here depends on which half of the
-// day's answers it gets. Nothing pins a field COUNT: presence is the plan, the value is the answer.
+// full answers for the UTC day every SDK's run shares, and the day's are usually spent: a keyed lookup
+// either answers with cap_reached false or raises quota_exceeded whose result has cap_reached true,
+// so each keyed test asserts by that relation and never by which half it gets. Nothing pins a field
+// COUNT: presence is the plan, the value is the answer.
 public class LookupTests
 {
     // A stable public address on every plan: Google's anycast resolver.
@@ -29,19 +31,27 @@ public class LookupTests
             Assert.Equal(15169, result.Asn.Number);
             // On every plan since 2026-11-20, as the AS's registry country is.
             Assert.False(string.IsNullOrEmpty(result.Asn.RpkiStatus), "the RPKI status is on every plan");
-            // The basics carry neither the company nor the abuse contact, so each reads empty.
-            Assert.Equal(string.Empty, result.Company.Name);
-            Assert.Equal(string.Empty, result.Abuse.Email);
-            // Absent, never false or zero: each needs a paid plan, and this call carries no key.
+            // Absent, never false, empty or zero: each needs a paid plan, and this call carries no key.
+            // The company, the abuse contact, the eight flags and the AS's type among them.
+            Assert.Null(result.Company);
+            Assert.Null(result.Abuse);
+            Assert.Null(result.IsBot);
+            Assert.Null(result.IsCarrier);
+            Assert.Null(result.IsSatellite);
+            Assert.Null(result.IsSsh);
+            Assert.Null(result.IsSmtp);
+            Assert.Null(result.IsWeb);
+            Assert.Null(result.IsDnsResolver);
+            Assert.Null(result.IsBittorrent);
+            Assert.Null(result.Asn.Type);
             Assert.Null(result.IsVpn);
             Assert.Null(result.IsHosting);
             Assert.Null(result.Vpn);
             Assert.Null(result.Location.City);
             Assert.Null(result.Location.Latitude);
-            Assert.Null(result.Company.Type);
-            Assert.Null(result.Abuse.Phone);
             Assert.Null(result.Whois);
-            Assert.Null(result.TrialExpired);
+            // No key, so no allowance to be past: the flag is not on the answer.
+            Assert.Null(result.CapReached);
             Assert.Equal(new[] { "/" + Probe }, recorder.Seen.Select(fact => fact.Path).ToArray());
             Assert.False(recorder.CarriedKey, "a client built without a key sent one");
         }
@@ -129,22 +139,18 @@ public class LookupTests
     }
 
     [Fact]
-    public async Task TheCiKeyReachesTheWireAndItsAnswerSaysWhichHalfOfTheDayItIs()
+    public async Task TheCiKeyReachesTheWireAndItsLookupIsAnsweredInFullOrRaisesTheCappedAnswer()
     {
         var (client, recorder) = Staging.Client();
         using (client)
         {
-            var result = await client.LookupAsync(Probe);
+            // The organization's first lookups each UTC day are answered in full, the rest with the
+            // basics, which a lookup raises: which half a run sees depends on what the day has left.
+            var (result, capped) = await Keyed(() => client.LookupAsync(Probe));
 
             Assert.True(recorder.CarriedKey, "the CI key never reached the wire");
             Assert.Equal(Probe, result.Ip);
-            Assert.NotNull(result.TrialExpired);
-            // The organization's first lookups each UTC day are answered in full, the rest with the
-            // basics: which half a run sees depends on what the day has left.
-            Assert.Equal(result.TrialExpired == false, result.IsHosting is not null);
-            Assert.Equal(result.TrialExpired == false, result.Location.City is not null);
-            Assert.Equal(result.TrialExpired == false, result.Company.Name.Length > 0);
-            Assert.Equal(result.TrialExpired == false, result.Abuse.Email.Length > 0);
+            AssertByRelation(result, capped);
         }
     }
 
@@ -192,9 +198,45 @@ public class LookupTests
         {
             var answers = await client.LookupBatchAsync(new[] { Probe });
 
-            Assert.True(answers[Probe].IsSuccess, $"a free-plan key's batch of one failed: {answers[Probe].Error?.Message}");
-            Assert.NotNull(answers[Probe].Result!.TrialExpired);
+            // A batch of one is answered as its lookup: in full, or as the capped answer's error.
+            var entry = answers[Probe];
+            if (entry.IsSuccess)
+            {
+                AssertByRelation(entry.Result!, capped: false);
+                return;
+            }
+            var error = Assert.IsType<CappedAnswerException<Result>>(entry.Error);
+            AssertByRelation(error.Result, capped: true);
+            Assert.Equal(Probe, error.Result.Ip);
         }
+    }
+
+    // A keyed lookup: its answer, and whether it raised the capped one.
+    private static async Task<(Result Result, bool Capped)> Keyed(Func<Task<Result>> lookup)
+    {
+        try
+        {
+            return (await lookup(), false);
+        }
+        catch (CappedAnswerException<Result> capped)
+        {
+            Assert.Equal(ErrorKind.QuotaExceeded, capped.Kind);
+            Assert.Equal(200, capped.StatusCode);
+            Assert.False(capped.Retryable);
+            return (capped.Result, true);
+        }
+    }
+
+    // Presence is the plan and cap_reached says which one the answer is: every field while it is
+    // false, the basics once it is true.
+    private static void AssertByRelation(Result result, bool capped)
+    {
+        Assert.Equal(capped, result.CapReached);
+        Assert.Equal(!capped, result.IsHosting is not null);
+        Assert.Equal(!capped, result.Location.City is not null);
+        Assert.Equal(!capped, result.Company is not null);
+        Assert.Equal(!capped, result.Abuse is not null);
+        Assert.Equal(!capped, result.Asn.Type is not null);
     }
 
     private static (InternetDataClient Client, RecordingHandler Recorder) Keyless(string host)
@@ -204,6 +246,7 @@ public class LookupTests
         {
             BaseUrl = host,
             HttpClient = new HttpClient(recorder),
+            Retries = 0,
         });
         return (client, recorder);
     }
