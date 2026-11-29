@@ -12,25 +12,6 @@ each must be found exactly where it is expected or the run fails:
   `Asn.Country` and `Asn.RpkiStatus` from `string?` into `string`, so the
   public type keeps them optional. The decoder still refuses an answer without
   them: Wire.cs's AnswerMembers names both, and HeldOptional says why.
-- Spec 2026.11.26 stops requiring the answer's `is_bot`, `is_carrier`,
-  `is_satellite`, `is_ssh`, `is_smtp`, `is_web`, `is_dns_resolver` and
-  `is_bittorrent`, and the AS's `type`, which the free plan's answer does not
-  carry (the eight since 2026-11-26 09:36 UTC, the `type` once the API drops it).
-  Generated as optional they would turn eight `bool` properties of the public
-  `LookupResponse` into `bool?` and `Asn.Type` from `string` into `string?`, so
-  the copy requires them again and they keep their types until a major. The
-  decoder accepts an answer without them (Wire.cs's AnswerMembers leaves them
-  out, AbsentAllowed says why): an absent flag reads false and an absent `type`
-  reads empty.
-- Spec 2026.11.28 stops requiring the answer's `company` and `abuse`, which the
-  keyless answer, a free key's answer past its organization's full answers for
-  the day and a paid key's past its overage cap leave out. Generated as optional
-  they would turn `LookupResponse.Company` and `Abuse` from `Company` and
-  `AbuseContact` into nullable ones, so the copy requires them again and they
-  keep their types until a major. The decoder accepts an answer without them
-  (Wire.cs's AnswerMembers leaves them out, AbsentAllowed says why): an absent
-  one reads an empty object of its type, and a present one is read as before,
-  its own required members checked.
 - Spec 2026.11.23 gives 23 `first_seen` and `last_seen` members `format:
   date`, which NSwag would generate as `DateOnly?` where they were `string?`.
   They stay strings, handed back as served, until a major moves them.
@@ -50,20 +31,9 @@ REQUIRED_DROPPED = [
 
 # (schema, entry, after): an entry put back into a schema's `required` list, right after the
 # entry it followed in the spec that last required it. It fails once the spec requires it
-# again, or when `after` is not there once.
-REQUIRED_KEPT = [
-    ("LookupResponse", "is_bot", "is_relay"),
-    ("LookupResponse", "is_carrier", "is_anycast"),
-    ("LookupResponse", "is_satellite", "is_carrier"),
-    ("LookupResponse", "is_ssh", "is_satellite"),
-    ("LookupResponse", "is_smtp", "is_ssh"),
-    ("LookupResponse", "is_web", "is_smtp"),
-    ("LookupResponse", "is_dns_resolver", "is_web"),
-    ("LookupResponse", "is_bittorrent", "is_dns_resolver"),
-    ("Asn", "type", "domain"),
-    ("LookupResponse", "company", "asn"),
-    ("LookupResponse", "abuse", "hostname"),
-]
+# again, or when `after` is not there once. None since 4.0.0: the answer's eight flags, the AS's
+# `type`, `company` and `abuse` are generated optional, as the spec has them.
+REQUIRED_KEPT = []
 
 # (schema, property): a property dropped, with everything indented under it.
 PROPERTIES_DROPPED = []

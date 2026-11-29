@@ -5559,7 +5559,7 @@ namespace InternetData
         /// In Bot IP: an automated client's address, such as a search engine's or an AI company's crawler, an uptime monitor, an internet scanner or a webhook sender. `bot` says whose, what it does and whether its operator vouches for the address. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_bot")]
-        public bool IsBot { get; set; } = default!;
+        public bool? IsBot { get; set; } = default!;
 
         /// <summary>
         /// In Anycast IP: announced from many places at once.
@@ -5571,43 +5571,43 @@ namespace InternetData
         /// In Carrier IP: a mobile carrier's address space. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_carrier")]
-        public bool IsCarrier { get; set; } = default!;
+        public bool? IsCarrier { get; set; } = default!;
 
         /// <summary>
         /// In Satellite IP: a satellite operator's address space. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_satellite")]
-        public bool IsSatellite { get; set; } = default!;
+        public bool? IsSatellite { get; set; } = default!;
 
         /// <summary>
         /// In SSH IP: an SSH server answered here. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_ssh")]
-        public bool IsSsh { get; set; } = default!;
+        public bool? IsSsh { get; set; } = default!;
 
         /// <summary>
         /// In SMTP IP: a mail server answered here. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_smtp")]
-        public bool IsSmtp { get; set; } = default!;
+        public bool? IsSmtp { get; set; } = default!;
 
         /// <summary>
         /// In Web IP: a web server answered here on port 80 or 443. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_web")]
-        public bool IsWeb { get; set; } = default!;
+        public bool? IsWeb { get; set; } = default!;
 
         /// <summary>
         /// In DNS Resolver IP: an open DNS resolver answered here. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_dns_resolver")]
-        public bool IsDnsResolver { get; set; } = default!;
+        public bool? IsDnsResolver { get; set; } = default!;
 
         /// <summary>
         /// In BitTorrent IP: a BitTorrent client was seen here in the last 90 days. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_bittorrent")]
-        public bool IsBittorrent { get; set; } = default!;
+        public bool? IsBittorrent { get; set; } = default!;
 
         /// <summary>
         /// VPN IP's row, `{}` when `is_vpn` is false. On a paid plan or a free key's full answers.
@@ -5718,7 +5718,7 @@ namespace InternetData
         public Asn Asn { get; set; } = new Asn();
 
         [System.Text.Json.Serialization.JsonPropertyName("company")]
-        public Company Company { get; set; } = new Company();
+        public Company? Company { get; set; } = default!;
 
         /// <summary>
         /// The name the address's reverse DNS (PTR) record points to in IP RDNS, empty when it has none.
@@ -5727,7 +5727,7 @@ namespace InternetData
         public string Hostname { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("abuse")]
-        public AbuseContact Abuse { get; set; } = new AbuseContact();
+        public AbuseContact? Abuse { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("whois")]
         public Whois? Whois { get; set; } = default!;
@@ -5745,13 +5745,7 @@ namespace InternetData
         public UserAgentVerdict? UserAgent { get; set; } = default!;
 
         /// <summary>
-        /// On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics.
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("trial_expired")]
-        public bool? TrialExpired { get; set; } = default!;
-
-        /// <summary>
-        /// On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the basics. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again.
+        /// On every answer to a key, and on no other: `false` while the answer has every field, `true` once its organization's allowance is used and the answer has the basics: a free-plan key's full answers for the UTC day, or a paid key's quota or overage cap. A paid key's lookups answered past it are not billed, and raising or removing the cap in Billing turns it `false` again.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
         public bool? CapReached { get; set; } = default!;
@@ -6621,7 +6615,7 @@ namespace InternetData
         /// The kind of network it runs. On a paid plan or a free key's full answers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("type")]
-        public string Type { get; set; } = default!;
+        public string? Type { get; set; } = default!;
 
         /// <summary>
         /// The announced prefix covering the address.
@@ -7095,13 +7089,7 @@ namespace InternetData
         public AsnHostedDomains? HostedDomains { get; set; } = default!;
 
         /// <summary>
-        /// On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics.
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("trial_expired")]
-        public bool? TrialExpired { get; set; } = default!;
-
-        /// <summary>
-        /// On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the basics. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again.
+        /// On every answer to a key, and on no other: `false` while the answer has every field, `true` once its organization's allowance is used and the answer has the basics: a free-plan key's full answers for the UTC day, or a paid key's quota or overage cap. A paid key's lookups answered past it are not billed, and raising or removing the cap in Billing turns it `false` again.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
         public bool? CapReached { get; set; } = default!;
@@ -7260,13 +7248,7 @@ namespace InternetData
         public DomainBacklinks? Backlinks { get; set; } = default!;
 
         /// <summary>
-        /// On every answer to a key on the free plan, and on no other: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics.
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("trial_expired")]
-        public bool? TrialExpired { get; set; } = default!;
-
-        /// <summary>
-        /// On every answer to a key on a paid plan, and on no other: `false` while the answer has every field, `true` once its organization's overage cap is reached and the answer has the basics. Lookups answered past the cap are not billed; raising or removing the cap in Billing turns it `false` again.
+        /// On every answer to a key, and on no other: `false` while the answer has every field, `true` once its organization's allowance is used and the answer has the basics: a free-plan key's full answers for the UTC day, or a paid key's quota or overage cap. A paid key's lookups answered past it are not billed, and raising or removing the cap in Billing turns it `false` again.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
         public bool? CapReached { get; set; } = default!;

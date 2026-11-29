@@ -8,10 +8,9 @@ namespace InternetData.Tests;
 
 /// <summary>
 /// The eight flags, the AS's <c>type</c> and the answer's <c>company</c> and <c>abuse</c>, which an
-/// answer may lack: they keep their non-optional public type until the next major so an absent flag
-/// reads false, an absent type reads empty and an absent company or abuse contact reads an empty
-/// object of its type, a member that is there is read as before, and the middleware still sees the
-/// one the wire left out as a plan gap.
+/// answer may lack: each reads null when the wire leaves it out, with no exception, never false, an
+/// empty string or an empty object; a member that is there is read as served, a present null or a
+/// wrong type is refused, and the middleware sees the one the wire left out as a plan gap.
 /// </summary>
 public class HeldAbsentTests
 {
@@ -65,14 +64,14 @@ public class HeldAbsentTests
 
     [Theory]
     [MemberData(nameof(EachFlagOnEachCall))]
-    public async Task AnAnswerWithoutOneOfTheFlagsReadsItFalse(string call, string flag)
+    public async Task AnAnswerWithoutOneOfTheFlagsReadsItNull(string call, string flag)
     {
         var body = Paid();
         Assert.True(body.Remove(flag));
 
         var result = await Read(call, body);
 
-        Assert.False((bool)Corpus.Member(result, flag)!);
+        Assert.Null(Corpus.Member(result, flag));
         Assert.Empty(Condition.MissingMembers([new Condition { ["is_vpn"] = true }], result));
         Assert.Equal(
             [flag],
@@ -83,13 +82,13 @@ public class HeldAbsentTests
     [InlineData("lookup")]
     [InlineData("batch")]
     [InlineData("myIp")]
-    public async Task AFreeAnswerReadsEveryOneOfTheEightFalseAndItsRowsAbsent(string call)
+    public async Task AFreeAnswerReadsEveryOneOfTheEightAndItsRowsNull(string call)
     {
         var result = await Read(call, JsonNode.Parse(Stub.LookupBody(Ip))!.AsObject());
 
         foreach (var flag in Flags)
         {
-            Assert.False((bool)Corpus.Member(result, flag)!, flag);
+            Assert.Null(Corpus.Member(result, flag));
         }
         Assert.Null(result.Bot);
         Assert.Null(result.Carrier);
@@ -103,6 +102,10 @@ public class HeldAbsentTests
             Flags,
             Condition.MissingMembers(Flags.Select(flag => new Condition { [flag] = true }).ToList(), result));
         Assert.False(Condition.Matches([new Condition { ["is_bot"] = true }], result));
+        // The AS, company and abuse contact of the same answer read null too.
+        Assert.Null(result.Asn.Type);
+        Assert.Null(result.Company);
+        Assert.Null(result.Abuse);
     }
 
     [Fact]
@@ -118,7 +121,7 @@ public class HeldAbsentTests
 
         foreach (var flag in Flags)
         {
-            Assert.True((bool)Corpus.Member(result, flag)!, flag);
+            Assert.Equal(true, Corpus.Member(result, flag));
         }
         var conditions = Flags.Select(flag => new Condition { [flag] = true }).ToList();
         Assert.Empty(Condition.MissingMembers(conditions, result));
@@ -130,7 +133,7 @@ public class HeldAbsentTests
     {
         var result = await Read("lookup", Paid());
 
-        Assert.False(result.IsBot);
+        Assert.Equal(false, result.IsBot);
         Assert.Empty(Condition.MissingMembers([new Condition { ["is_bot"] = true }], result));
     }
 
@@ -151,14 +154,14 @@ public class HeldAbsentTests
     }
 
     [Fact]
-    public async Task AnAnswerWithoutTheAsTypeReadsItEmptyAndReportsItMissing()
+    public async Task AnAnswerWithoutTheAsTypeReadsItNullAndReportsItMissing()
     {
         var body = Paid();
         Assert.True(body["asn"]!.AsObject().Remove("type"));
 
         var result = await Read("lookup", body);
 
-        Assert.Equal(string.Empty, result.Asn.Type);
+        Assert.Null(result.Asn.Type);
         Assert.Equal("Cloudflare, Inc.", result.Asn.Name);
         Assert.Equal(
             ["asn.type"],
@@ -199,18 +202,15 @@ public class HeldAbsentTests
     [InlineData("lookup")]
     [InlineData("batch")]
     [InlineData("myIp")]
-    public async Task AnAnswerWithoutACompanyReadsItEmptyAndReportsItMissing(string call)
+    public async Task AnAnswerWithoutACompanyReadsItNullAndReportsItMissing(string call)
     {
         var body = Paid();
         Assert.True(body.Remove("company"));
 
         var result = await Read(call, body);
 
-        Assert.Equal(string.Empty, result.Company.Name);
-        Assert.Equal(string.Empty, result.Company.Domain);
-        Assert.Null(result.Company.Type);
-        Assert.Null(result.Company.Country);
-        Assert.Equal("abuse@cloudflare.com", result.Abuse.Email);
+        Assert.Null(result.Company);
+        Assert.Equal("abuse@cloudflare.com", result.Abuse!.Email);
         Assert.Empty(Condition.MissingMembers([new Condition { ["abuse"] = new Condition { ["email"] = "x" } }], result));
         // A term inside the object names the OBJECT, once, however many terms there are, and never matches.
         var inside = new Condition { ["company"] = new Condition { ["type"] = "hosting", ["name"] = "x" } };
@@ -222,17 +222,15 @@ public class HeldAbsentTests
     [InlineData("lookup")]
     [InlineData("batch")]
     [InlineData("myIp")]
-    public async Task AnAnswerWithoutAnAbuseContactReadsItEmptyAndReportsItMissing(string call)
+    public async Task AnAnswerWithoutAnAbuseContactReadsItNullAndReportsItMissing(string call)
     {
         var body = Paid();
         Assert.True(body.Remove("abuse"));
 
         var result = await Read(call, body);
 
-        Assert.Equal(string.Empty, result.Abuse.Email);
-        Assert.Null(result.Abuse.Name);
-        Assert.Null(result.Abuse.Phone);
-        Assert.Equal("cloudflare.com", result.Company.Domain);
+        Assert.Null(result.Abuse);
+        Assert.Equal("cloudflare.com", result.Company!.Domain);
         Assert.Empty(Condition.MissingMembers([new Condition { ["company"] = new Condition { ["domain"] = "x" } }], result));
         var inside = new Condition { ["abuse"] = new Condition { ["phone"] = "x", ["email"] = "y" } };
         Assert.Equal(["abuse"], Condition.MissingMembers([inside], result));
@@ -243,16 +241,12 @@ public class HeldAbsentTests
     [InlineData("lookup")]
     [InlineData("batch")]
     [InlineData("myIp")]
-    public async Task AFreeAnswerReadsCompanyAndAbuseEmptyAndReportsBothMissing(string call)
+    public async Task AFreeAnswerReadsCompanyAndAbuseNullAndReportsBothMissing(string call)
     {
         var result = await Read(call, JsonNode.Parse(Stub.LookupBody(Ip))!.AsObject());
 
-        Assert.Equal(string.Empty, result.Company.Name);
-        Assert.Equal(string.Empty, result.Company.Domain);
-        Assert.Null(result.Company.Type);
-        Assert.Null(result.Company.Country);
-        Assert.Equal(string.Empty, result.Abuse.Email);
-        Assert.Null(result.Abuse.Name);
+        Assert.Null(result.Company);
+        Assert.Null(result.Abuse);
         Assert.Equal(
             ["company", "abuse"],
             Condition.MissingMembers(
@@ -269,8 +263,8 @@ public class HeldAbsentTests
     public async Task ACompanyAndAbuseContactThatAreThereAreReadAsServedAndAreNoPlanGap()
     {
         var result = await Read("lookup", Paid());
-        var company = new Condition { ["company"] = new Condition { ["name"] = result.Company.Name } };
-        var abuse = new Condition { ["abuse"] = new Condition { ["email"] = result.Abuse.Email } };
+        var company = new Condition { ["company"] = new Condition { ["name"] = result.Company!.Name } };
+        var abuse = new Condition { ["abuse"] = new Condition { ["email"] = result.Abuse!.Email } };
 
         Assert.NotEmpty(result.Company.Name);
         Assert.NotEmpty(result.Abuse.Email);

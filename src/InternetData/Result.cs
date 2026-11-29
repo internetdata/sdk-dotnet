@@ -11,16 +11,13 @@ namespace InternetData;
 /// same holds inside the shared objects: <c>Location.City</c> is null on a plan without it.</para>
 /// <para>A detail object that is present but empty (Web IP's empty list) means the flag above it is
 /// false. A populated one always carries every one of its keys.</para>
-/// <para>The bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent flags are on paid
-/// plans and a free key's full answers alone, but keep the <c>bool</c> type they had while every
-/// plan served them: on an answer without them they read <c>false</c>, not null. The row behind each
-/// (<see cref="Bot"/>, <see cref="Carrier"/>, <see cref="Satellite"/>, <see cref="Ssh"/>,
-/// <see cref="Smtp"/>, <see cref="Web"/>, <see cref="DnsResolver"/>, <see cref="Bittorrent"/>) is
-/// null there, which tells an answer without the flag from a flag that is false.</para>
-/// <para><see cref="Company"/> and <see cref="Abuse"/> are held the same way: an answer without them,
-/// as one past a free key's full answers is, reads an empty object of the type (<see cref="Company"/>
-/// with an empty name and domain, <see cref="Abuse"/> with an empty email), which an answer that
-/// has them never carries.</para>
+/// <para>That holds for the bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent
+/// flags, the AS's <see cref="InternetData.Asn.Type"/>, <see cref="Company"/> and <see cref="Abuse"/>
+/// too: an answer without them reads <c>null</c>, never <c>false</c>, an empty string or an empty
+/// object.</para>
+/// <para>An answer with <see cref="CapReached"/> true has the basics alone: a lookup that gets one
+/// raises <see cref="CappedAnswerException{TAnswer}"/>, which carries it as
+/// <see cref="CappedAnswerException{TAnswer}.Result"/>.</para>
 /// </remarks>
 public sealed class Result
 {
@@ -180,54 +177,52 @@ public sealed class Result
     /// <summary>
     /// Whether the address is in Bot IP: an automated client's, such as a search engine's or an AI
     /// company's crawler, an uptime monitor, an internet scanner or a webhook sender. Paid plans and
-    /// a free key's full answers; false without one.
+    /// a free key's full answers.
     /// </summary>
-    public bool IsBot => raw.IsBot;
+    public bool? IsBot => raw.IsBot;
 
     /// <summary>Whether the address is in Anycast IP: announced from many places at once. On every answer.</summary>
     public bool IsAnycast => raw.IsAnycast;
 
     /// <summary>
     /// Whether the address is in Carrier IP: a mobile carrier's address space. Paid plans and a
-    /// free key's full answers; false without one.
+    /// free key's full answers.
     /// </summary>
-    public bool IsCarrier => raw.IsCarrier;
+    public bool? IsCarrier => raw.IsCarrier;
 
     /// <summary>
     /// Whether the address is in Satellite IP: a satellite operator's address space. Paid plans and
-    /// a free key's full answers; false without one.
+    /// a free key's full answers.
     /// </summary>
-    public bool IsSatellite => raw.IsSatellite;
+    public bool? IsSatellite => raw.IsSatellite;
 
     /// <summary>
-    /// Whether the address is in SSH IP: an SSH server answered on it. Paid plans and a free key's full answers;
-    /// false without one.
+    /// Whether the address is in SSH IP: an SSH server answered on it. Paid plans and a free key's full answers.
     /// </summary>
-    public bool IsSsh => raw.IsSsh;
+    public bool? IsSsh => raw.IsSsh;
 
     /// <summary>
-    /// Whether the address is in SMTP IP: a mail server answered on it. Paid plans and a free key's full answers;
-    /// false without one.
+    /// Whether the address is in SMTP IP: a mail server answered on it. Paid plans and a free key's full answers.
     /// </summary>
-    public bool IsSmtp => raw.IsSmtp;
+    public bool? IsSmtp => raw.IsSmtp;
 
     /// <summary>
     /// Whether the address is in Web IP: a web server answered on it on port 80 or 443. Paid plans
-    /// and a free key's full answers; false without one.
+    /// and a free key's full answers.
     /// </summary>
-    public bool IsWeb => raw.IsWeb;
+    public bool? IsWeb => raw.IsWeb;
 
     /// <summary>
     /// Whether the address is in DNS Resolver IP: an open DNS resolver answered on it. Paid plans and
-    /// a free key's full answers; false without one.
+    /// a free key's full answers.
     /// </summary>
-    public bool IsDnsResolver => raw.IsDnsResolver;
+    public bool? IsDnsResolver => raw.IsDnsResolver;
 
     /// <summary>
     /// Whether the address is in BitTorrent IP: a BitTorrent client was seen on it in the last 90
-    /// days. Paid plans and a free key's full answers; false without one.
+    /// days. Paid plans and a free key's full answers.
     /// </summary>
-    public bool IsBittorrent => raw.IsBittorrent;
+    public bool? IsBittorrent => raw.IsBittorrent;
 
     /// <summary>VPN IP's row. Empty when <see cref="IsVpn"/> is false. Paid plans and a free key's full answers.</summary>
     public ClassDetail? Vpn => raw.Vpn;
@@ -302,15 +297,15 @@ public sealed class Result
 
     /// <summary>
     /// The AS announcing the address, on every answer: <see cref="InternetData.Asn.Number"/> is 0
-    /// where none does.
+    /// where none does. Its <see cref="InternetData.Asn.Type"/> is null on a plan without it.
     /// </summary>
     public Asn Asn => raw.Asn;
 
     /// <summary>
-    /// The organization the address belongs to, on paid plans and a free key's full answers: an
-    /// answer without it reads an empty name and domain.
+    /// The organization the address belongs to, on paid plans and a free key's full answers. Null on
+    /// an answer without it.
     /// </summary>
-    public Company Company => raw.Company;
+    public Company? Company => raw.Company;
 
     /// <summary>
     /// The name the address's reverse DNS (PTR) record points to, empty when it has none. On every
@@ -319,10 +314,10 @@ public sealed class Result
     public string Hostname => raw.Hostname;
 
     /// <summary>
-    /// Where to report abuse from the address, on paid plans and a free key's full answers: an
-    /// answer without it reads an empty email.
+    /// Where to report abuse from the address, on paid plans and a free key's full answers. Null on
+    /// an answer without it.
     /// </summary>
-    public AbuseContact Abuse => raw.Abuse;
+    public AbuseContact? Abuse => raw.Abuse;
 
     /// <summary>The registry's record for the range. Paid plans and a free key's full answers.</summary>
     public Whois? Whois => raw.Whois;
@@ -334,16 +329,15 @@ public sealed class Result
     public HostedDomains? HostedDomains => raw.HostedDomains;
 
     /// <summary>
-    /// On answers to a key on the free plan only: <c>false</c> while its organization's full answers
-    /// for the UTC day last, <c>true</c> once they are used up and the answer has the basics.
+    /// On every answer to a key: <c>false</c> while the answer has every field, <c>true</c> once the
+    /// organization's allowance is used (a free key's full answers for the UTC day, a paid key's quota
+    /// or overage cap) and the answer has the basics. Null without a key.
     /// </summary>
-    public bool? TrialExpired => raw.TrialExpired;
-
-    /// <summary>
-    /// On answers to a key on a paid plan only: <c>false</c> while the answer has every field,
-    /// <c>true</c> once its organization's overage cap is reached and the answer has the basics.
-    /// Lookups answered past the cap are not billed.
-    /// </summary>
+    /// <remarks>
+    /// A lookup never returns an answer with this true: it raises
+    /// <see cref="CappedAnswerException{TAnswer}"/>, which holds the answer. Lookups answered past a
+    /// paid key's cap are not billed.
+    /// </remarks>
     public bool? CapReached => raw.CapReached;
 
     /// <summary>The response exactly as it came off the wire.</summary>
