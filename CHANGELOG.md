@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 3.5.0 - 2026-11-29
+
+### Fixes
+
+- Read an answer without the company or the abuse contact ([`896b87b`](https://github.com/internetdata/sdk-dotnet/commit/896b87b0b065c45bf0bf2316dca39a906459c58e))
+- README: what a lookup without a key answers ([`ced8e21`](https://github.com/internetdata/sdk-dotnet/commit/ced8e2148ee79e90f577390fbbed8629561963fe))
+
 ## 3.4.0 - 2026-11-28
 
 ### Features
