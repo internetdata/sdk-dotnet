@@ -32,7 +32,7 @@ Console.WriteLine(result.Asn.Name);           // Google LLC
 
 ### With an API key
 
-A paid plan answers every field: the VPN, proxy, hosting and CDN flags as well, the row behind each flag, the address's company and its abuse contact, the city and coordinates, the Whois and RWhois records and how many domains an address hosts, and `user_agent`, when you send the user agent of the request you are deciding on (below). Its quotas differ only in how many lookups they include. A free key answers every field on its organization's first lookups each UTC day, then the basics. Create a key in the [console](https://app.internetdata.io), then pass it in:
+A paid plan answers every field: the VPN, proxy, hosting and CDN flags as well, the row behind each flag, the address's company and its abuse contact, the city and coordinates, the Whois and RWhois records and how many domains an address hosts, and `user_agent`, when you send the user agent of the request you are deciding on (below). Its quotas differ only in how many lookups they include. A free key answers every field on its organization's first lookups each UTC day, then the basics, which a lookup raises (below). Create a key in the [console](https://app.internetdata.io), then pass it in:
 
 ```csharp
 using var client = new InternetDataClient(Environment.GetEnvironmentVariable("INTERNETDATA_API_KEY")!);
@@ -43,6 +43,26 @@ Console.WriteLine(result.Vpn?.Provider);      // mullvad, on a paid plan
 Console.WriteLine(result.Location.City);      // Vienna, on a paid plan
 Console.WriteLine(result.Bot?.ProviderName);  // Google, for a crawler's address, on a paid plan
 ```
+
+### When the lookups with every field are used up
+
+A key answers every field until its organization's allowance is used: a free key's full lookups for the UTC day, or a paid key's quota with overage off, or its overage cap. After that the API answers with the basics and `CapReached` true, and this library raises it as a `CappedAnswerException<Result>`, whose `Kind` is `QuotaExceeded`, so a program built on the fields never runs on without them unnoticed. It is never retried, there is no option that turns it off, and a private address and a call with no key never raise it. The answer is on the exception as `Result`, so a catch still has the basics:
+
+```csharp
+try
+{
+    var result = await client.LookupAsync("146.70.116.130");
+    Console.WriteLine(result.IsVpn);          // every field, while the allowance lasts
+}
+catch (CappedAnswerException<Result> capped)  // Kind is QuotaExceeded, Retryable is false, StatusCode is 200
+{
+    var basics = capped.Result;
+    Console.WriteLine(basics.Location.Country);   // the basics are all there is
+    Console.WriteLine(basics.IsVpn is null);      // True: not in this answer
+}
+```
+
+An AS raises a `CappedAnswerException<AsnLookupResponse>`, a domain a `CappedAnswerException<DomainLookupResponse>` and `MyIpAsync` a `CappedAnswerException<Result>`, each holding that call's answer. In a batch the capped address's entry is the error, as a failing address's is, and the batch still returns: its `Error` is the same exception, whether the answer is fresh or cached. A web app's [middleware](https://www.nuget.org/packages/InternetData.AspNetCore) treats it as a failed lookup: the request passes with nothing attached, or is refused with `FailClosed`, and an error-level message names `quota_exceeded` at most once a minute.
 
 ### An AS or a domain
 
@@ -152,7 +172,7 @@ using var client = new InternetDataClient(new InternetDataClientOptions
 using var noCache = new InternetDataClient(new InternetDataClientOptions { CacheEnabled = false });
 ```
 
-An answer with `TrialExpired` or `CapReached` true is cached for a minute at most, so a raised cap or a paid plan reaches you within a minute.
+A capped answer (`CapReached` true) is cached for a minute at most, so a new UTC day, a raised cap or a paid plan reaches you within a minute, and each lookup that finds it there raises `CappedAnswerException<Result>` again: a busy address costs one request a minute, never one per call.
 
 The cache belongs to the client instance, never to the process, because two keys can be on different plans and so entitled to different fields.
 
@@ -283,7 +303,7 @@ catch (InternetDataException e)
 
 `Kind` is one of `BadRequest`, `Unauthorized`, `Forbidden`, `RateLimited`, `QuotaExceeded`, `ServerError` or `Network`. `Message` is the API's own reason, so a license refusal reads `NOT_LICENSED` rather than `403`.
 
-Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not the same thing. A rate limit carries `Retry-After` and retrying later works, so the library retries it for you; one without it is `QuotaExceeded`, which it never retries. The API itself always sends `Retry-After` with a 429, so that one comes from something in between, such as a proxy; a paid key past its overage cap gets `CapReached` instead.
+Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not the same thing. A rate limit carries `Retry-After` and retrying later works, so the library retries it for you; one without it is `QuotaExceeded`, which it never retries. The API itself always sends `Retry-After` with a 429, so that one comes from something in between, such as a proxy; a key past its organization's allowance gets the capped answer instead, a `CappedAnswerException<T>` that is also `QuotaExceeded` and carries the answer (above).
 
 Each attempt is abandoned after 30 seconds by default (`RequestTimeout` on the options), which fails as a retryable `Network` error. One call can set its own, longer or shorter:
 
@@ -370,19 +390,17 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Absent is not false
 
-The basics leave out the VPN, proxy, hosting, CDN, bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent flags, the city and coordinates, and the address's company and its abuse contact; a free key's answer carries `TrialExpired`, true once its organization's full answers for the UTC day are used and the answer has the basics. A paid key's carries `CapReached`, true once its organization's overage cap is reached, when the answer has the basics and isn't billed. Those members are `null` on an answer without them, which means "not in your plan" rather than "checked, and no". The bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent flags are the exception: they keep the `bool` they were typed as while every answer carried them, so in the basics they read `false`, and the row behind each (`Bot`, `Carrier`, `Satellite`, `Ssh`, `Smtp`, `Web`, `DnsResolver`, `Bittorrent`) is `null`, which tells an answer without the flag from a flag that is false. The AS's `Asn.Type` is typed the same way: an answer without it reads an empty string. So are `Company` and `Abuse`: an answer without them reads an empty `Company` (`Name` and `Domain` empty) and an empty `AbuseContact` (`Email` empty).
+The basics leave out the VPN, proxy, hosting, CDN, bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent flags, the city and coordinates, the AS's type, and the address's company and its abuse contact. Those members are `null` on an answer without them, which means "not in your plan" rather than "checked, and no": never `false`, an empty string or an empty object. A key's answer carries `CapReached`, `false` while the answer has every field and `true` on the basics, which is the capped answer a lookup raises (above). An answer without a key carries neither.
 
 ```csharp
 result.IsHosting ?? false     // when you only want the flag
 result.IsHosting is null      // in the basics: not in your plan
-result.Location.City is null  // in the basics: not in your plan
-result.IsBot                  // false in the basics, whatever the address
+result.IsBot is null          // in the basics: not in your plan, whatever the address
 result.Bot is null            // in the basics: not in your plan
-result.Asn.Type               // empty on an answer without it
-result.Company.Name           // empty in the basics
-result.Abuse.Email            // empty in the basics
-result.TrialExpired == true   // a free key's full answers for the day are used
-result.CapReached == true     // a paid key is past its overage cap
+result.Location.City is null  // in the basics: not in your plan
+result.Asn.Type is null       // in the basics: not in your plan
+result.Company is null        // in the basics: not in your plan
+result.Abuse is null          // in the basics: not in your plan
 ```
 
 ### A value the API adds
