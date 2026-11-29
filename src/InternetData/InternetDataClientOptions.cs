@@ -4,9 +4,10 @@ namespace InternetData;
 public sealed class InternetDataClientOptions
 {
     /// <summary>
-    /// Your API key. Without one a lookup is on Unlimited, the free plan, with no daily or monthly
-    /// cap, and no <c>Authorization</c> header is sent at all. A batch needs a key on a paid plan, and
-    /// a database download one carrying the <c>db.download</c> scope.
+    /// Your API key. Without one a lookup answers the basics, and no <c>Authorization</c> header is
+    /// sent at all. A free key answers more: every field on its organization's first lookups each UTC
+    /// day, then the basics. A batch needs a key on a paid plan, and a database download one carrying
+    /// the <c>db.download</c> scope.
     /// </summary>
     public string? ApiKey { get; set; }
 

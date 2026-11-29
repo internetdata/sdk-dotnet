@@ -17,7 +17,7 @@ Targets .NET 8 and newer.
 
 ## Usage
 
-**No API key needed to start.** Unlimited, the free plan, answers the anycast flag, Tor and relay detection, the country, the AS, the company, the reverse DNS name and the abuse email, with no daily or monthly cap, with a key or without one.
+**No API key needed to try it.** A lookup without one answers the basics: the anycast flag, Tor and relay detection, the country, the AS and the reverse DNS name. The address's company and its abuse contact are a free key's full answers' or a paid plan's.
 
 ```csharp
 using InternetData;
@@ -32,7 +32,7 @@ Console.WriteLine(result.Asn.Name);           // Google LLC
 
 ### With an API key
 
-A paid plan answers every field: the VPN, proxy, hosting and CDN flags as well, the row behind each flag, the city and coordinates, the Whois and RWhois records and how many domains an address hosts, and `user_agent`, when you send the user agent of the request you are deciding on (below). Its quotas differ only in how many lookups they include, and a free account tries every field. Create a key in the [console](https://app.internetdata.io), then pass it in:
+A paid plan answers every field: the VPN, proxy, hosting and CDN flags as well, the row behind each flag, the address's company and its abuse contact, the city and coordinates, the Whois and RWhois records and how many domains an address hosts, and `user_agent`, when you send the user agent of the request you are deciding on (below). Its quotas differ only in how many lookups they include. A free key answers every field on its organization's first lookups each UTC day, then the basics. Create a key in the [console](https://app.internetdata.io), then pass it in:
 
 ```csharp
 using var client = new InternetDataClient(Environment.GetEnvironmentVariable("INTERNETDATA_API_KEY")!);
@@ -81,16 +81,16 @@ if (result.UserAgent?.Verdict == Verdict.Verified)
 }
 ```
 
-`Verdict` is `Verified`, `Spoofed`, `Unverifiable` (a bot no published list can confirm) or `Not_bot` (a browser, an app or a script), and a value the API adds later comes back as served (`Verdict.Value`). `MyIpAsync` takes one too, and a batch takes each address's in `BatchOptions.UserAgents`, keyed by the address as you list it; an AS, a domain and `MyEntitlementAsync` refuse one. The answer is cached on the address and the agent together. `UserAgent` is `null` when none was sent, on Unlimited, and for a private address, which is answered locally. The [ASP.NET Core middleware](https://www.nuget.org/packages/InternetData.AspNetCore) sends each request's own with `AllowBots` when it names a crawler, and never refuses a verified crawler. Any other agent, or none, is not sent, since its verdict could only be `Not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `Bot.Verified` is true.
+`Verdict` is `Verified`, `Spoofed`, `Unverifiable` (a bot no published list can confirm) or `Not_bot` (a browser, an app or a script), and a value the API adds later comes back as served (`Verdict.Value`). `MyIpAsync` takes one too, and a batch takes each address's in `BatchOptions.UserAgents`, keyed by the address as you list it; an AS, a domain and `MyEntitlementAsync` refuse one. The answer is cached on the address and the agent together. `UserAgent` is `null` when none was sent, in the basics, and for a private address, which is answered locally. The [ASP.NET Core middleware](https://www.nuget.org/packages/InternetData.AspNetCore) sends each request's own with `AllowBots` when it names a crawler, and never refuses a verified crawler. Any other agent, or none, is not sent, since its verdict could only be `Not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `Bot.Verified` is true.
 
 ### Your plan and usage
 
 ```csharp
 var acct = await client.MyEntitlementAsync();
 Console.WriteLine(acct.Plan.Key);         // the plan your key is on
-Console.WriteLine(acct.Plan.Name);        // its name to show, "Unlimited" on free
+Console.WriteLine(acct.Plan.Name);        // its name to show, "Free" on the free plan
 Console.WriteLine(acct.Usage.Requests);   // lookups spent this window
-Console.WriteLine(acct.Usage.WindowEnd);  // when the window ends, the trial's on the free plan
+Console.WriteLine(acct.Usage.WindowEnd);  // when the window ends, the UTC day on the free plan
 ```
 
 It needs a key, and it's never cached. `HardLimit` is `null` on an uncapped plan, which is not the same as zero.
@@ -370,16 +370,18 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Absent is not false
 
-Unlimited leaves out the VPN, proxy, hosting, CDN, bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent flags, the city and coordinates, and the paid half of the company and abuse contact; a free-plan key's answer carries `TrialExpired`, true once its trial is spent. A paid key's carries `CapReached`, true once its organization's overage cap is reached, when the answer has Unlimited's fields and isn't billed. Those members are `null` on a plan without them, which means "not in your plan" rather than "checked, and no". The bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent flags are the exception: they keep the `bool` they were typed as while Unlimited still answered them, so on Unlimited they read `false`, and the row behind each (`Bot`, `Carrier`, `Satellite`, `Ssh`, `Smtp`, `Web`, `DnsResolver`, `Bittorrent`) is `null`, which tells a plan without the flag from a flag that is false. The AS's `Asn.Type` is typed the same way: an answer without it, as Unlimited's may be, reads an empty string.
+The basics leave out the VPN, proxy, hosting, CDN, bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent flags, the city and coordinates, and the address's company and its abuse contact; a free key's answer carries `TrialExpired`, true once its organization's full answers for the UTC day are used and the answer has the basics. A paid key's carries `CapReached`, true once its organization's overage cap is reached, when the answer has the basics and isn't billed. Those members are `null` on an answer without them, which means "not in your plan" rather than "checked, and no". The bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent flags are the exception: they keep the `bool` they were typed as while every answer carried them, so in the basics they read `false`, and the row behind each (`Bot`, `Carrier`, `Satellite`, `Ssh`, `Smtp`, `Web`, `DnsResolver`, `Bittorrent`) is `null`, which tells an answer without the flag from a flag that is false. The AS's `Asn.Type` is typed the same way: an answer without it reads an empty string. So are `Company` and `Abuse`: an answer without them reads an empty `Company` (`Name` and `Domain` empty) and an empty `AbuseContact` (`Email` empty).
 
 ```csharp
 result.IsHosting ?? false     // when you only want the flag
-result.IsHosting is null      // on Unlimited: not in your plan
-result.Location.City is null  // on Unlimited: not in your plan
-result.IsBot                  // false on Unlimited, whatever the address
-result.Bot is null            // on Unlimited: not in your plan
+result.IsHosting is null      // in the basics: not in your plan
+result.Location.City is null  // in the basics: not in your plan
+result.IsBot                  // false in the basics, whatever the address
+result.Bot is null            // in the basics: not in your plan
 result.Asn.Type               // empty on an answer without it
-result.TrialExpired == true   // a free-plan key's trial is spent
+result.Company.Name           // empty in the basics
+result.Abuse.Email            // empty in the basics
+result.TrialExpired == true   // a free key's full answers for the day are used
 result.CapReached == true     // a paid key is past its overage cap
 ```
 

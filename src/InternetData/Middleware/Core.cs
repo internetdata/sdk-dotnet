@@ -15,8 +15,8 @@ namespace InternetData.Middleware;
 /// <summary>How a middleware behaves.</summary>
 /// <remarks>
 /// Everything is optional, though a server almost certainly wants an <see cref="ApiKey"/>: without
-/// one a lookup is on Unlimited, the free plan, and every lookup shares the rate limit of the
-/// server's one address.
+/// one a lookup answers the basics alone, and every lookup shares the allowance of the server's one
+/// address.
 ///
 /// <para>Deliberately not sealed: an adapter adds the one or two settings that only its framework
 /// has (ASP.NET Core's <c>OnBlocked</c>) by deriving, which keeps a single flat options object at
@@ -95,7 +95,7 @@ public class MiddlewareOptions<TRequest>
     /// address is looked up with at most <see cref="CrawlerAgents.MaxAgentsPerAddress"/> crawler
     /// agents an hour: past those its lookup sends none, and a request passes as a crawler only
     /// where the answer's <c>Bot.Verified</c> is true. A keyless client, or a free key past its
-    /// trial, is never answered a verdict, so nothing is let through and
+    /// full answers for the day, is never answered a verdict, so nothing is let through and
     /// <see cref="OnMissingField"/> says so once. A condition naming <c>user_agent</c>
     /// (<c>{ "user_agent": { "verdict": "spoofed" } }</c>) can match only with this on.
     /// </remarks>
@@ -216,7 +216,7 @@ public sealed class Core<TRequest>
         {
             Report("AllowBots sent the request's user agent, and the answer carries no user_agent "
                 + "verdict, so no crawler is let through: a keyless client, or a free key past its "
-                + "trial, is never answered one.");
+                + "full answers for the day, is never answered one.");
         }
         // Past the bound no agent was sent, so the operator's own word for the address is the claim.
         var verified = crawler && (agent is null

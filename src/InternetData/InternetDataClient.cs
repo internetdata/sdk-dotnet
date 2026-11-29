@@ -17,7 +17,7 @@ namespace InternetData;
 /// <para>The cache is per instance, so an answer is never shared between two clients holding
 /// different API keys and therefore entitled to different fields.</para>
 /// <para>The key is optional: a client built without one sends no <c>Authorization</c> header at
-/// all, and its lookups are answered on Unlimited, the free plan.</para>
+/// all, and its lookups answer the basics.</para>
 /// </remarks>
 public sealed class InternetDataClient : IDisposable
 {
@@ -332,10 +332,10 @@ public sealed class InternetDataClient : IDisposable
             AbsoluteExpirationRelativeToNow = LifeOf(result, cacheTtl),
         });
 
-    /// <summary>The longest an answer past the trial or the overage cap stays cached.</summary>
+    /// <summary>The longest an answer past a free key's full answers or the overage cap stays cached.</summary>
     internal static readonly TimeSpan ReducedAnswerLife = TimeSpan.FromSeconds(60);
 
-    // An answer with Unlimited's fields because the free plan's trial window has ended or the
+    // An answer with the basics because a free key's full answers for the UTC day are used or the
     // overage cap is reached holds only until the cap is raised or a paid plan begins, so it is
     // kept a minute at most rather than the whole TTL. It is still kept, so a busy address is not
     // asked again on every lookup.
