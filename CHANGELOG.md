@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.0.1 - 2026-11-30
+
+### Fixes
+
+- Read a database refusal's error before its rc, as every other answer does ([`455296b`](https://github.com/internetdata/sdk-dotnet/commit/455296bc0995fbda53fff4ba14ab55d7ebc97bc3))
+- Spec 2026.11.29: the account endpoints take an OAuth token, members typed ([`ab2979a`](https://github.com/internetdata/sdk-dotnet/commit/ab2979ae98ba3165b390d58216ed960cf73b42b0))
+
 ## 4.0.0 - 2026-11-29
 
 ### Breaking changes
