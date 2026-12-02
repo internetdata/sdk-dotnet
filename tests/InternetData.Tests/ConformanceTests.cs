@@ -170,6 +170,16 @@ public class ConformanceTests
             Assert.Equal(new[] { ip }, got.Keys.ToArray());
             Assert.Equal(carries, got[ip].Result?.Ip);
             Assert.Equal(new[] { carries }, sent);
+
+            // Beside its plain form, with no cache to share one answer: the two spellings are one
+            // address, sent once and answered under each.
+            sent.Clear();
+            using var uncached = Stub.Client(batch, new InternetDataClientOptions { Retries = 0, CacheEnabled = false });
+            var both = await uncached.LookupBatchAsync(new[] { ip, carries });
+            Assert.Equal(new[] { ip, carries }, both.Keys.ToArray());
+            Assert.Equal(carries, both[ip].Result?.Ip);
+            Assert.Equal(carries, both[carries].Result?.Ip);
+            Assert.Equal(new[] { carries }, sent);
         }
     }
 
