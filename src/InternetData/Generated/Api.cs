@@ -3556,9 +3556,9 @@ namespace InternetData
         /// Answers what InternetData knows about one domain from its latest snapshots: on every plan
         /// <br/>whether it is registered and which DNS record types it has; on a paid one the records themselves, up to
         /// <br/>100 a type, the network announcing each address, the other domains on its first IPv4 address, the
-        /// <br/>organization's IP ranges, whether it is a disposable email domain, what its home page says of itself and
-        /// <br/>links to, and the domains whose home page redirects or links to it. An internationalized name is answered
-        /// <br/>under its punycode spelling.
+        /// <br/>domains naming it their nameserver or mail server, the company IP Company names by it, the organization's
+        /// <br/>IP ranges, whether it is a disposable email domain, what its home page says of itself and links to, and the domains whose home page
+        /// <br/>redirects or links to it. An internationalized name is answered under its punycode spelling.
         /// </remarks>
         /// <param name="domain">The domain to look up.</param>
         /// <returns>What each database says about the domain, as much as your plan shows.</returns>
@@ -3576,9 +3576,9 @@ namespace InternetData
         /// Answers what InternetData knows about one domain from its latest snapshots: on every plan
         /// <br/>whether it is registered and which DNS record types it has; on a paid one the records themselves, up to
         /// <br/>100 a type, the network announcing each address, the other domains on its first IPv4 address, the
-        /// <br/>organization's IP ranges, whether it is a disposable email domain, what its home page says of itself and
-        /// <br/>links to, and the domains whose home page redirects or links to it. An internationalized name is answered
-        /// <br/>under its punycode spelling.
+        /// <br/>domains naming it their nameserver or mail server, the company IP Company names by it, the organization's
+        /// <br/>IP ranges, whether it is a disposable email domain, what its home page says of itself and links to, and the domains whose home page
+        /// <br/>redirects or links to it. An internationalized name is answered under its punycode spelling.
         /// </remarks>
         /// <param name="domain">The domain to look up.</param>
         /// <returns>What each database says about the domain, as much as your plan shows.</returns>
@@ -5841,7 +5841,14 @@ namespace InternetData
         [System.Text.Json.Serialization.JsonPropertyName("rwhois")]
         public Rwhois? Rwhois { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("reverse_ip")]
+        public ReverseIp? ReverseIp { get; set; } = default!;
+
+        /// <summary>
+        /// `reverse_ip` under its name before 2026-12-02, the same object, served beside it until the next major version.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hosted_domains")]
+        [System.Obsolete("Use ReverseIp, the same object.")]
         public HostedDomains? HostedDomains { get; set; } = default!;
 
         /// <summary>
@@ -6987,7 +6994,37 @@ namespace InternetData
     }
 
     /// <summary>
-    /// From IP Hosted Domains: how many registered domains resolve to the address, and the 10 most popular. Its database lists up to 1,000 an address. On a paid plan or a free key's full answers.
+    /// From Reverse IP: how many registered domains resolve to the address, and the 10 most popular. Its database lists up to 1,000 an address. On a paid plan or a free key's full answers.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ReverseIp
+    {
+
+        /// <summary>
+        /// How many registered domains resolve to the address.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public int Total { get; set; } = default!;
+
+        /// <summary>
+        /// Up to 10 of them, the most popular first; `[]` when none does.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("domains")]
+        public System.Collections.Generic.IReadOnlyList<string>? Domains { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// The shape of the deprecated `hosted_domains`: the same as `ReverseIp`, the shape of the member that replaces it.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class HostedDomains
@@ -7017,7 +7054,37 @@ namespace InternetData
     }
 
     /// <summary>
-    /// From ASN Hosted Domains: how many registered domains the AS hosts, and the 10 most popular. Its database lists up to 1,000 an AS. On a paid plan or a free key's full answers.
+    /// From Reverse ASN: how many registered domains the AS hosts, and the 10 most popular. Its database lists up to 1,000 an AS. On a paid plan or a free key's full answers.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ReverseAsn
+    {
+
+        /// <summary>
+        /// How many registered domains resolve to an address the AS announces.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public int Total { get; set; } = default!;
+
+        /// <summary>
+        /// Up to 10 of them, the most popular first; `[]` when none does.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("domains")]
+        public System.Collections.Generic.IReadOnlyList<string>? Domains { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// The shape of the deprecated `hosted_domains`: the same as `ReverseAsn`, the shape of the member that replaces it.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AsnHostedDomains
@@ -7191,7 +7258,14 @@ namespace InternetData
         [System.Text.Json.Serialization.JsonPropertyName("downstreams")]
         public System.Collections.Generic.IReadOnlyList<int>? Downstreams { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("reverse_asn")]
+        public ReverseAsn? ReverseAsn { get; set; } = default!;
+
+        /// <summary>
+        /// `reverse_asn` under its name before 2026-12-02, the same object, served beside it until the next major version.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hosted_domains")]
+        [System.Obsolete("Use ReverseAsn, the same object.")]
         public AsnHostedDomains? HostedDomains { get; set; } = default!;
 
         /// <summary>
@@ -7332,8 +7406,24 @@ namespace InternetData
         [System.Text.Json.Serialization.JsonPropertyName("hosting")]
         public System.Collections.Generic.IReadOnlyList<DomainHost>? Hosting { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("reverse_ip")]
+        public DomainReverseIp? ReverseIp { get; set; } = default!;
+
+        /// <summary>
+        /// `reverse_ip` under its name before 2026-12-02, the same object, served beside it until the next major version.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cohosted_domains")]
+        [System.Obsolete("Use ReverseIp, the same object.")]
         public CohostedDomains? CohostedDomains { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("reverse_ns")]
+        public DomainReverseNs? ReverseNs { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("reverse_mx")]
+        public DomainReverseMx? ReverseMx { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("company")]
+        public DomainCompany? Company { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("ip_ranges")]
         public DomainIpRanges? IpRanges { get; set; } = default!;
@@ -7401,7 +7491,43 @@ namespace InternetData
     }
 
     /// <summary>
-    /// From IP Hosted Domains: the other registered domains on the domain's first IPv4 address, how many and the 10 most popular. On a paid plan or a free key's full answers.
+    /// From Reverse IP: the other registered domains on the domain's first IPv4 address, how many and the 10 most popular. On a paid plan or a free key's full answers.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class DomainReverseIp
+    {
+
+        /// <summary>
+        /// The domain's first IPv4 address, `''` where it has none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("ip")]
+        public string Ip { get; set; } = default!;
+
+        /// <summary>
+        /// How many other registered domains resolve to it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public int Total { get; set; } = default!;
+
+        /// <summary>
+        /// Up to 10 of them, the most popular first, the domain itself left out; `[]` when none does.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("domains")]
+        public System.Collections.Generic.IReadOnlyList<string> Domains { get; set; } = new System.Collections.Generic.List<string>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// The shape of the deprecated `cohosted_domains`: the same as `DomainReverseIp`, the shape of the member that replaces it.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CohostedDomains
@@ -7424,6 +7550,108 @@ namespace InternetData
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("domains")]
         public System.Collections.Generic.IReadOnlyList<string> Domains { get; set; } = new System.Collections.Generic.List<string>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// From Reverse NS: the registered domains using the domain as their nameserver, how many and the 10 most popular. On a paid plan or a free key's full answers.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class DomainReverseNs
+    {
+
+        /// <summary>
+        /// How many other registered domains name this one in their own NS records.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public int Total { get; set; } = default!;
+
+        /// <summary>
+        /// Up to 10 of them, the most popular first, the domain itself left out; `[]` when none does.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("domains")]
+        public System.Collections.Generic.IReadOnlyList<string> Domains { get; set; } = new System.Collections.Generic.List<string>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// From Reverse MX: the registered domains using the domain as their mail server, how many and the 10 most popular. On a paid plan or a free key's full answers.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class DomainReverseMx
+    {
+
+        /// <summary>
+        /// How many other registered domains name this one in their own MX records.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public int Total { get; set; } = default!;
+
+        /// <summary>
+        /// Up to 10 of them, the most popular first, the domain itself left out; `[]` when none does.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("domains")]
+        public System.Collections.Generic.IReadOnlyList<string> Domains { get; set; } = new System.Collections.Generic.List<string>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// The company IP Company names by the domain, else by its registrable domain: the same company an address lookup shows for its addresses. On a paid plan or a free key's full answers.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class DomainCompany
+    {
+
+        /// <summary>
+        /// The company, by the name most of its addresses carry in IP Company; `''` when IP Company names none by the domain.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; } = default!;
+
+        /// <summary>
+        /// Its domain, the registrable one when the domain looked up is a subdomain of it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("domain")]
+        public string Domain { get; set; } = default!;
+
+        /// <summary>
+        /// What kind of organization: hosting, isp, business, education, government.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("type")]
+        public string Type { get; set; } = default!;
+
+        /// <summary>
+        /// ISO 3166 country code, the one most of its addresses carry.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("country")]
+        public string Country { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

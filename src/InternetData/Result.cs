@@ -129,7 +129,10 @@ public sealed class Result
                 Asn = 0,
             },
             Rwhois = new Rwhois { Id = "", Name = "", Country = "", Source = "", Domain = "", AbuseEmail = "" },
+            ReverseIp = new ReverseIp { Total = 0, Domains = Array.Empty<string>() },
+#pragma warning disable CS0618 // the deprecated twin is served beside its replacement
             HostedDomains = new HostedDomains { Total = 0, Domains = Array.Empty<string>() },
+#pragma warning restore CS0618
         });
 
     /// <summary>The address that was looked up, as parsed: <c>::ffff:a.b.c.d</c> answers as <c>a.b.c.d</c>.</summary>
@@ -325,7 +328,14 @@ public sealed class Result
     /// <summary>The RWhois record for the range. Paid plans and a free key's full answers.</summary>
     public Rwhois? Rwhois => raw.Rwhois;
 
-    /// <summary>How many domains are hosted on the address, and the 10 most popular. Paid plans and a free key's full answers.</summary>
+    /// <summary>How many registered domains resolve to the address, and the 10 most popular. Paid plans and a free key's full answers.</summary>
+    public ReverseIp? ReverseIp => raw.ReverseIp;
+
+    /// <summary>
+    /// <see cref="ReverseIp"/> under its name before 2026-12-02, the same object, served beside it until
+    /// the next major version.
+    /// </summary>
+    [Obsolete("Use ReverseIp, the same object.")]
     public HostedDomains? HostedDomains => raw.HostedDomains;
 
     /// <summary>

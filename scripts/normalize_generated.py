@@ -200,6 +200,16 @@ OPEN_CLASS = """{attr}    [System.Text.Json.Serialization.JsonConverter(typeof(V
 # quota (measured 2026-11-11). NonValidated hands each header back as it arrived.
 RESPONSE_HEADERS = re.compile(r"foreach \(var item_ in response_\.Headers\)\n")
 
+# NSwag writes a bare `[System.Obsolete]` for a member the spec marks `deprecated`, which the compiler
+# reports as "is obsolete" and nothing more. The spec's description of such a member opens with the
+# wire name that replaces it (`reverse_ip` under its name before 2026-12-02), so the attribute names
+# the replacement a caller should move to.
+BARE_OBSOLETE = re.compile(
+    r"(?P<doc>(?:[ \t]*///[^\n]*\n)+)"
+    r"(?P<attrs>(?:[ \t]*\[(?!System\.Obsolete\])[^\n]*\n)*)"
+    r"(?P<indent>[ \t]*)\[System\.Obsolete\]\n"
+)
+
 
 def main() -> int:
     path = sys.argv[1]
@@ -211,6 +221,7 @@ def main() -> int:
     src, retyped = rename_types(src)
     src, folded = fold_duplicate_format_enums(src)
     src, renamed = pascal_case_properties(src)
+    src, deprecated = mark_obsolete(src)
     src, hidden = hide_wire_types(src)
     src, members = fix_enum_member_names(src)
     src, opened = open_answer_enums(src)
@@ -230,7 +241,8 @@ def main() -> int:
         print(f"  open     {name}")
     print(f"  {len(renamed)} properties, {len(retyped)} types renamed, "
           f"{folded} duplicate enums folded, {len(hidden)} hidden, {members} enum members retagged, "
-          f"{len(opened)} answer enums opened, {raw} header copies left unparsed, {widened} AS numbers widened")
+          f"{len(opened)} answer enums opened, {raw} header copies left unparsed, {widened} AS numbers widened, "
+          f"{deprecated} deprecated members naming their replacement")
 
     return check(src)
 
@@ -387,6 +399,19 @@ def open_answer_enums(src):
     return src, opened
 
 
+def mark_obsolete(src):
+    """Gives each bare `[System.Obsolete]` the replacement its description names."""
+
+    def fix(m):
+        named = re.search(r"`([a-z_]+)`", m.group("doc"))
+        if not named:
+            return m.group(0)
+        return (m.group("doc") + m.group("attrs") + m.group("indent")
+                + f'[System.Obsolete("Use {pascal_of(named.group(1))}, the same object.")]\n')
+
+    return BARE_OBSOLETE.subn(fix, src)
+
+
 def hide_wire_types(src):
     """Demotes the wire-only types to internal.
 
@@ -427,6 +452,8 @@ def check(src) -> int:
         bad.append("an AS number is still a 32-bit int")
     if RESPONSE_HEADERS.search(src):
         bad.append("a response's headers are copied through the validating enumerator")
+    if re.search(r"\[System\.Obsolete\]", src):
+        bad.append("a deprecated member names no replacement")
     for line in bad:
         print(f"NORMALIZE FAILED: {line}", file=sys.stderr)
     return 1 if bad else 0

@@ -77,6 +77,7 @@ public class LookupAnswerTests
         Add("lookup", "abuse", "email");
         Add("lookup", "whois", "id", "name", "org", "country", "status", "source", "domain", "abuse_email", "asn");
         Add("lookup", "rwhois", "id", "name", "country", "source", "domain", "abuse_email");
+        Add("lookup", "reverse_ip", "total");
         Add("lookup", "hosted_domains", "total");
         Add("lookup", "web.0", "port", "tls_ok", "session_ok", "status_code", "server", "location", "title",
             "cert_subject_cn", "cert_subject_o", "cert_issuer_dn", "cert_browser_trusted", "tls_version",
@@ -92,6 +93,7 @@ public class LookupAnswerTests
         Add("lookupAsn", "", "asn", "name", "country", "registry", "allocated", "domain");
         Add("lookupAsn", "prefixes.0", "prefix", "peer_count", "rpki_status", "first_seen", "country", "size",
             "other_origins");
+        Add("lookupAsn", "reverse_asn", "total");
         Add("lookupAsn", "hosted_domains", "total");
         Add("lookupDomain", "", "domain", "is_registered", "has_a", "has_aaaa", "has_mx", "has_ns", "has_cname");
         Add("lookupDomain", "dns", "a", "aaaa", "mx", "ns", "cname");
@@ -102,7 +104,11 @@ public class LookupAnswerTests
         Add("lookupDomain", "ip_ranges.ranges.0", "range", "name", "country");
         Add("lookupDomain", "hosting.0", "ip", "asn");
         Add("lookupDomain", "hosting.0.asn", "asn", "name", "domain", "prefix", "country", "rpki_status");
+        Add("lookupDomain", "reverse_ip", "ip", "total", "domains");
         Add("lookupDomain", "cohosted_domains", "ip", "total", "domains");
+        Add("lookupDomain", "reverse_ns", "total", "domains");
+        Add("lookupDomain", "reverse_mx", "total", "domains");
+        Add("lookupDomain", "company", "name", "domain", "type", "country");
         Add("lookupDomain", "web", "url", "title", "description", "last_seen", "links");
         Add("lookupDomain", "web.links", "total", "hosts");
         Add("lookupDomain", "redirects", "total", "domains");
@@ -151,14 +157,19 @@ public class LookupAnswerTests
     [InlineData("lookup", "web", "[null]")]
     [InlineData("lookup", "bot", """{"provider":"google","agents":[null],"categories":[]}""")]
     [InlineData("lookup", "bot", """{"provider":"google","agents":[],"categories":[null]}""")]
+    [InlineData("lookup", "reverse_ip", """{"total":1,"domains":[null]}""")]
     [InlineData("lookup", "hosted_domains", """{"total":1,"domains":[null]}""")]
+    [InlineData("lookupAsn", "reverse_asn", """{"total":1,"domains":[null]}""")]
     [InlineData("lookupAsn", "prefixes", "[null]")]
     [InlineData("lookupAsn", "whois", """{"name":null}""")]
     [InlineData("lookupAsn", "prefixes.0.other_origins", "[null]")]
     [InlineData("lookupDomain", "dns.ns", "[null]")]
     [InlineData("lookupDomain", "disposable", """{"confidence":"high","providers":[null],"first_seen":"","last_seen":""}""")]
     [InlineData("lookupDomain", "hosting", "[null]")]
+    [InlineData("lookupDomain", "reverse_ip.domains", "[null]")]
     [InlineData("lookupDomain", "cohosted_domains.domains", "[null]")]
+    [InlineData("lookupDomain", "reverse_ns.domains", "[null]")]
+    [InlineData("lookupDomain", "reverse_mx.domains", "[null]")]
     [InlineData("lookupDomain", "web.links.hosts", "[null]")]
     [InlineData("lookupDomain", "redirects.domains", "[null]")]
     [InlineData("lookupDomain", "backlinks.domains", "[null]")]
@@ -174,6 +185,42 @@ public class LookupAnswerTests
         var failure = await Failure(client, call);
 
         Assert.Equal(ErrorKind.ServerError, failure.Kind);
+        Assert.Equal(2, handler.Calls.Count);
+    }
+
+    // A member of the wrong type, or one holding a member of the wrong type, is refused as its
+    // deprecated twin is: System.Text.Json would read a number as a string only under
+    // AllowReadingFromString, and nothing here turns it on.
+    [Theory]
+    [InlineData("lookup", "reverse_ip", "5")]
+    [InlineData("lookup", "reverse_ip", "\"x\"")]
+    [InlineData("lookup", "reverse_ip", "[]")]
+    [InlineData("lookup", "reverse_ip", """{"total":"1","domains":[]}""")]
+    [InlineData("lookup", "reverse_ip", """{"total":1,"domains":"a.example"}""")]
+    [InlineData("lookup", "hosted_domains", "5")]
+    [InlineData("lookupAsn", "reverse_asn", "5")]
+    [InlineData("lookupAsn", "reverse_asn", "[]")]
+    [InlineData("lookupAsn", "reverse_asn", """{"total":"1","domains":[]}""")]
+    [InlineData("lookupDomain", "reverse_ip", "5")]
+    [InlineData("lookupDomain", "reverse_ip", """{"ip":1,"total":1,"domains":[]}""")]
+    [InlineData("lookupDomain", "reverse_ns", "\"x\"")]
+    [InlineData("lookupDomain", "reverse_ns", """{"total":"1","domains":[]}""")]
+    [InlineData("lookupDomain", "reverse_mx", "[]")]
+    [InlineData("lookupDomain", "reverse_mx", """{"total":1,"domains":{}}""")]
+    [InlineData("lookupDomain", "company", "5")]
+    [InlineData("lookupDomain", "company", "[]")]
+    [InlineData("lookupDomain", "company", """{"name":5,"domain":"","type":"","country":""}""")]
+    public async Task AMemberOfTheWrongTypeIsARetriedServerError(string call, string member, string value)
+    {
+        var body = JsonNode.Parse(Body(call))!;
+        body[member] = JsonNode.Parse(value);
+        var handler = new StubHandler(_ => StubHandler.Json(new Route(Served(call, body.ToJsonString()))));
+        using var client = Stub.Client(handler, new InternetDataClientOptions { Retries = 1, CacheEnabled = false });
+
+        var failure = await Failure(client, call);
+
+        Assert.Equal(ErrorKind.ServerError, failure.Kind);
+        Assert.Equal(200, failure.StatusCode);
         Assert.Equal(2, handler.Calls.Count);
     }
 
@@ -215,8 +262,8 @@ public class LookupAnswerTests
         Assert.Equal(2, handler.Calls.Count);
     }
 
-    // A paid domain answer's network on each address, co-hosted domains, home page, redirects and
-    // backlinks, each a typed member, which fails to compile without them.
+    // A paid domain answer's network on each address, reverse IP, NS and MX, company, home page,
+    // redirects and backlinks, each a typed member, which fails to compile without them.
     [Fact]
     public async Task APaidDomainAnswerReadsItsHostingWebAndReferrersAsTypedMembers()
     {
@@ -227,9 +274,23 @@ public class LookupAnswerTests
         Assert.Equal(["192.0.2.10", "2001:db8::10"], answer.Hosting!.Select(host => host.Ip));
         Assert.Equal(64496, answer.Hosting![1].Asn.Number);
         Assert.Equal("2001:db8::/32", answer.Hosting![1].Asn.Prefix);
+        Assert.Equal("192.0.2.10", answer.ReverseIp!.Ip);
+        Assert.Equal(3, answer.ReverseIp.Total);
+        Assert.Equal(["example.net", "example.org", "shop.example"], answer.ReverseIp.Domains);
+        Assert.Equal(0, answer.ReverseNs!.Total);
+        Assert.Empty(answer.ReverseNs.Domains);
+        Assert.Equal(1, answer.ReverseMx!.Total);
+        Assert.Equal(["example.net"], answer.ReverseMx.Domains);
+        Assert.Equal("Example Corp", answer.Company!.Name);
+        Assert.Equal("example.com", answer.Company.Domain);
+        Assert.Equal("business", answer.Company.Type);
+        Assert.Equal("US", answer.Company.Country);
+        // The deprecated twin still reads, as the same object.
+#pragma warning disable CS0618
         Assert.Equal("192.0.2.10", answer.CohostedDomains!.Ip);
         Assert.Equal(3, answer.CohostedDomains.Total);
         Assert.Equal(["example.net", "example.org", "shop.example"], answer.CohostedDomains.Domains);
+#pragma warning restore CS0618
         Assert.Equal("https://example.com/", answer.Web!.Url);
         Assert.Equal("Example Domain", answer.Web.Title);
         Assert.Equal("", answer.Web.Description);
@@ -240,6 +301,55 @@ public class LookupAnswerTests
         Assert.Equal(["example.net", "example.org"], answer.Redirects.Domains);
         Assert.Equal(3, answer.Backlinks!.Total);
         Assert.Equal(["docs.example", "news.example", "wiki.example"], answer.Backlinks.Domains);
+    }
+
+    // A paid address answer's reverse IP, and its deprecated twin the same object.
+    [Fact]
+    public async Task APaidAddressAnswerReadsItsReverseIp()
+    {
+        using var client = Stub.Client(StubHandler.Always(new Route(Bodies["lookup"])));
+
+        var answer = await client.LookupAsync(Ip);
+
+        Assert.Equal(23427, answer.ReverseIp!.Total);
+        Assert.Equal(10, answer.ReverseIp.Domains!.Count);
+        Assert.Equal("lomalinda-ca.gov", answer.ReverseIp.Domains[0]);
+#pragma warning disable CS0618
+        Assert.Equal(answer.ReverseIp.Total, answer.HostedDomains!.Total);
+        Assert.Equal(answer.ReverseIp.Domains, answer.HostedDomains.Domains);
+#pragma warning restore CS0618
+    }
+
+    // A paid AS answer's reverse ASN, and its deprecated twin the same object.
+    [Fact]
+    public async Task APaidAsAnswerReadsItsReverseAsn()
+    {
+        using var client = Stub.Client(StubHandler.Always(new Route(Bodies["lookupAsn"])));
+
+        var answer = await client.LookupAsnAsync(9009);
+
+        Assert.Equal(51759, answer.ReverseAsn!.Total);
+        Assert.Equal(["fotopedia.com", "kissfm.ro"], answer.ReverseAsn.Domains);
+#pragma warning disable CS0618
+        Assert.Equal(answer.ReverseAsn.Total, answer.HostedDomains!.Total);
+        Assert.Equal(answer.ReverseAsn.Domains, answer.HostedDomains.Domains);
+#pragma warning restore CS0618
+    }
+
+    // A bogon is answered locally, with nobody to host anything: both members, 0 and no domains.
+    [Fact]
+    public async Task ABogonAnswersAnEmptyReverseIp()
+    {
+        using var client = Stub.Client(StubHandler.Lookups(new Dictionary<string, Route>()));
+
+        var answer = await client.LookupAsync("10.0.0.1");
+
+        Assert.Equal(0, answer.ReverseIp!.Total);
+        Assert.Empty(answer.ReverseIp.Domains!);
+#pragma warning disable CS0618
+        Assert.Equal(0, answer.HostedDomains!.Total);
+        Assert.Empty(answer.HostedDomains.Domains!);
+#pragma warning restore CS0618
     }
 
     [Fact]
