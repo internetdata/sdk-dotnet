@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.1.0 - 2026-12-03
+
+### Features
+
+- Add reverse_ip, reverse_asn, reverse_ns, reverse_mx and a domain's company; deprecate hosted_domains and cohosted_domains ([`eb3904d`](https://github.com/internetdata/sdk-dotnet/commit/eb3904d7b6e8e81b25258896931823741b8d8c8c))
+
 ## 4.0.1 - 2026-11-30
 
 ### Fixes
