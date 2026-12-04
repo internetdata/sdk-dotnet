@@ -17,12 +17,12 @@ Targets .NET 8 and newer.
 
 ## Usage
 
-**No API key needed to try it.** A lookup without one answers the basics: the anycast flag, Tor and relay detection, the country, the AS and the reverse DNS name. The address's company and its abuse contact are a free key's full answers' or a paid plan's.
+**Start with a free API key**, no card needed: create one in the [console](https://app.internetdata.io) and pass it in. A free key answers the basics on its organization's quota: the Tor, relay and anycast flags, the hostname, `location` to the country and `asn` without its `type`, an AS's registry row, and a domain's registration and record-type flags. Past the quota, each lookup raises `QuotaExceeded` until the quota resets. The Data plan answers every field, the company and its abuse contact, the VPN and proxy flags, the city, WHOIS, the services and a domain's records among them, at the volume you need ([pricing](https://internetdata.io/pricing)).
 
 ```csharp
 using InternetData;
 
-using var client = new InternetDataClient();
+using var client = new InternetDataClient(Environment.GetEnvironmentVariable("INTERNETDATA_API_KEY")!);
 
 var result = await client.LookupAsync("8.8.8.8");
 Console.WriteLine(result.IsAnycast);          // True
@@ -30,50 +30,46 @@ Console.WriteLine(result.Location.Country);   // US
 Console.WriteLine(result.Asn.Name);           // Google LLC
 ```
 
-### With an API key
+### Every field
 
-A paid plan answers every field: the VPN, proxy, hosting and CDN flags as well, the row behind each flag, the address's company and its abuse contact, the city and coordinates, the Whois and RWhois records and how many domains an address hosts, and `user_agent`, when you send the user agent of the request you are deciding on (below). Its quotas differ only in how many lookups they include. A free key answers every field on its organization's first lookups each UTC day, then the basics, which a lookup raises (below). Create a key in the [console](https://app.internetdata.io), then pass it in:
+The Data plan answers every field: the VPN, proxy, hosting and CDN flags, the row behind each flag, the address's company and its abuse contact, the city and coordinates, the Whois and RWhois records and how many domains an address hosts, and `user_agent`, when you send the user agent of the request you are deciding on (below).
 
 ```csharp
-using var client = new InternetDataClient(Environment.GetEnvironmentVariable("INTERNETDATA_API_KEY")!);
-
 var result = await client.LookupAsync("146.70.116.130");
-Console.WriteLine(result.IsVpn);              // True, on a paid plan
-Console.WriteLine(result.Vpn?.Provider);      // mullvad, on a paid plan
-Console.WriteLine(result.Location.City);      // Vienna, on a paid plan
-Console.WriteLine(result.Bot?.ProviderName);  // Google, for a crawler's address, on a paid plan
+Console.WriteLine(result.IsVpn);              // True, on the Data plan
+Console.WriteLine(result.Vpn?.Provider);      // mullvad, on the Data plan
+Console.WriteLine(result.Location.City);      // Vienna, on the Data plan
+Console.WriteLine(result.Bot?.ProviderName);  // Google, for a crawler's address, on the Data plan
 ```
 
-### When the lookups with every field are used up
+### When the quota is spent
 
-A key answers every field until its organization's allowance is used: a free key's full lookups for the UTC day, or a paid key's quota with overage off, or its overage cap. After that the API answers with the basics and `CapReached` true, and this library raises it as a `CappedAnswerException<Result>`, whose `Kind` is `QuotaExceeded`, so a program built on the fields never runs on without them unnoticed. It is never retried, there is no option that turns it off, and a private address and a call with no key never raise it. The answer is on the exception as `Result`, so a catch still has the basics:
+The API answers a spent quota with a `429`, raised as an `InternetDataException` whose `Kind` is `QuotaExceeded`. It carries no `Retry-After`, since the quota lasts until it resets, so it is never retried. A paid key whose organization's overage cap is reached gets the same refusal.
 
 ```csharp
 try
 {
     var result = await client.LookupAsync("146.70.116.130");
-    Console.WriteLine(result.IsVpn);          // every field, while the allowance lasts
+    Console.WriteLine(result.IsVpn);
 }
-catch (CappedAnswerException<Result> capped)  // Kind is QuotaExceeded, Retryable is false, StatusCode is 200
+catch (InternetDataException e) when (e.Kind == ErrorKind.QuotaExceeded)  // Retryable is false, StatusCode is 429
 {
-    var basics = capped.Result;
-    Console.WriteLine(basics.Location.Country);   // the basics are all there is
-    Console.WriteLine(basics.IsVpn is null);      // True: not in this answer
+    Console.Error.WriteLine("the quota is spent until it resets");
 }
 ```
 
-An AS raises a `CappedAnswerException<AsnLookupResponse>`, a domain a `CappedAnswerException<DomainLookupResponse>` and `MyIpAsync` a `CappedAnswerException<Result>`, each holding that call's answer. In a batch the capped address's entry is the error, as a failing address's is, and the batch still returns: its `Error` is the same exception, whether the answer is fresh or cached. A web app's [middleware](https://www.nuget.org/packages/InternetData.AspNetCore) treats it as a failed lookup: the request passes with nothing attached, or is refused with `FailClosed`, and an error-level message names `quota_exceeded` at most once a minute.
+An answer that carries `CapReached` true (none does today) raises a `CappedAnswerException<Result>`, kind `QuotaExceeded`, with the answer as `Result`, so a program built on the fields never runs on without them unnoticed. It is never retried and there is no option that turns it off. An AS raises a `CappedAnswerException<AsnLookupResponse>`, a domain a `CappedAnswerException<DomainLookupResponse>` and `MyIpAsync` a `CappedAnswerException<Result>`. In a batch a refused entry's value is the error, as a failing address's is, and the batch still returns. A web app's [middleware](https://www.nuget.org/packages/InternetData.AspNetCore) treats either as a failed lookup: the request passes with nothing attached, or is refused with `FailClosed`.
 
 ### An AS or a domain
 
 ```csharp
 var asn = await client.LookupAsnAsync(15169);
 Console.WriteLine(asn.Name);           // Google LLC
-Console.WriteLine(asn.Prefixes?.Count); // every prefix it announces, on a paid plan
+Console.WriteLine(asn.Prefixes?.Count); // every prefix it announces, on the Data plan
 
 var domain = await client.LookupDomainAsync("example.com");
 Console.WriteLine(domain.IsRegistered); // True
-Console.WriteLine(domain.Dns?.Mx.Count); // its MX records, on a paid plan
+Console.WriteLine(domain.Dns?.Mx.Count); // its MX records, on the Data plan
 ```
 
 Neither is cached or batched, and both take the same per-call `LookupOptions` as `LookupAsync`, which takes an IP address alone: it refuses an AS or a domain as a `BadRequest` before sending anything.
@@ -85,11 +81,11 @@ var result = await client.MyIpAsync();
 Console.WriteLine(result.Ip);   // the address we saw this call come from
 ```
 
-Same answer `LookupAsync` would give for that address, and the same cost against your allowance. It is deliberately not cached: which address you are is the whole question, and a machine that moves between networks would otherwise be told where it used to be.
+Same answer `LookupAsync` would give for that address, and the same cost against your organization's quota. It is deliberately not cached: which address you are is the whole question, and a machine that moves between networks would otherwise be told where it used to be.
 
 ### A visitor's user agent
 
-Pass the `User-Agent` of the request you are deciding on, and on a paid plan the answer says whether this address bears it out: a crawler claiming to be Googlebot from an address Google does not vouch for comes back `Spoofed`.
+Pass the `User-Agent` of the request you are deciding on, and on the Data plan the answer says whether this address bears it out: a crawler claiming to be Googlebot from an address Google does not vouch for comes back `Spoofed`.
 
 ```csharp
 var result = await client.LookupAsync(visitorIp, new LookupOptions { UserAgent = visitorUserAgent });
@@ -109,11 +105,11 @@ if (result.UserAgent?.Verdict == Verdict.Verified)
 var acct = await client.MyEntitlementAsync();
 Console.WriteLine(acct.Plan.Key);         // the plan your key is on
 Console.WriteLine(acct.Plan.Name);        // its name to show, "Free" on the free plan
-Console.WriteLine(acct.Usage.Requests);   // lookups spent this window
-Console.WriteLine(acct.Usage.WindowEnd);  // when the window ends, the UTC day on the free plan
+Console.WriteLine(acct.Usage.Requests);   // requests counted in the window
+Console.WriteLine(acct.Usage.WindowEnd);  // when the quota resets
 ```
 
-It needs a key, and it's never cached. `HardLimit` is `null` on an uncapped plan, which is not the same as zero.
+Usage counts against your organization's quota, from `WindowStart` to `WindowEnd`: the same number a lookup is gated on. `HardLimit` is where answers stop (on the free plan, the quota); `null` means never, the normal state of a paid plan with no overage cap, which is not the same as zero. It needs a key, and it's never cached.
 
 ### Batch lookup
 
@@ -151,7 +147,7 @@ var results = await client.LookupBatchAsync(manyIps, new BatchOptions
 Answers are cached by default, so repeat lookups of the same address are free:
 
 ```csharp
-using var client = new InternetDataClient();
+using var client = new InternetDataClient(Environment.GetEnvironmentVariable("INTERNETDATA_API_KEY")!);
 
 var result = await client.LookupAsync("8.8.8.8");
 Console.WriteLine(result.Asn.Name);    // Google LLC, API request
@@ -172,7 +168,7 @@ using var client = new InternetDataClient(new InternetDataClientOptions
 using var noCache = new InternetDataClient(new InternetDataClientOptions { CacheEnabled = false });
 ```
 
-A capped answer (`CapReached` true) is cached for a minute at most, so a new UTC day, a raised cap or a paid plan reaches you within a minute, and each lookup that finds it there raises `CappedAnswerException<Result>` again: a busy address costs one request a minute, never one per call.
+A capped answer (`CapReached` true, which no answer carries today) is cached for a minute at most, and each lookup that finds it there raises `CappedAnswerException<Result>` again: a busy address costs one request a minute, never one per call.
 
 The cache belongs to the client instance, never to the process, because two keys can be on different plans and so entitled to different fields.
 
@@ -303,7 +299,7 @@ catch (InternetDataException e)
 
 `Kind` is one of `BadRequest`, `Unauthorized`, `Forbidden`, `RateLimited`, `QuotaExceeded`, `ServerError` or `Network`. `Message` is the API's own reason, so a license refusal reads `NOT_LICENSED` rather than `403`.
 
-Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not the same thing. A rate limit carries `Retry-After` and retrying later works, so the library retries it for you; one without it is `QuotaExceeded`, which it never retries. The API itself always sends `Retry-After` with a 429, so that one comes from something in between, such as a proxy; a key past its organization's allowance gets the capped answer instead, a `CappedAnswerException<T>` that is also `QuotaExceeded` and carries the answer (above).
+Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not the same thing. A rate limit carries `Retry-After` and retrying later works, so the library retries it for you; `QuotaExceeded` is a `429` without it: the organization's quota is spent (or a paid key's overage cap is reached) and it lasts until the quota resets, so the library never retries it (above).
 
 Each attempt is abandoned after 30 seconds by default (`RequestTimeout` on the options), which fails as a retryable `Network` error. One call can set its own, longer or shorter:
 
@@ -390,7 +386,7 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Absent is not false
 
-The basics leave out the VPN, proxy, hosting, CDN, bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent flags, the city and coordinates, the AS's type, and the address's company and its abuse contact. Those members are `null` on an answer without them, which means "not in your plan" rather than "checked, and no": never `false`, an empty string or an empty object. A key's answer carries `CapReached`, `false` while the answer has every field and `true` on the basics, which is the capped answer a lookup raises (above). An answer without a key carries neither.
+The basics leave out the VPN, proxy, hosting, CDN, bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent flags, the city and coordinates, the AS's type, and the address's company and its abuse contact. Those members are `null` on an answer without them, which means "not in your plan" rather than "checked, and no": never `false`, an empty string or an empty object. `CapReached` is `false` on every answer: a key past its organization's quota, or a paid key's overage cap, is refused with a `429` rather than answered, and the member stays for the clients that read it (above).
 
 ```csharp
 result.IsHosting ?? false     // when you only want the flag

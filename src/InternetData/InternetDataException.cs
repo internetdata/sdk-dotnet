@@ -6,15 +6,15 @@ namespace InternetData;
 /// <remarks>
 /// <see cref="RateLimited"/> and <see cref="QuotaExceeded"/> both arrive as HTTP 429 and are NOT
 /// the same thing. A rate limit is the API protecting itself and carries <c>Retry-After</c>;
-/// retrying works. A spent quota carries no such header and retrying will not help until the
-/// window rolls over or the limit is raised. The header is the only thing that distinguishes them.
+/// retrying works. A spent quota carries no such header and retrying will not help until the quota
+/// resets. The header is the only thing that distinguishes them.
 /// </remarks>
 public enum ErrorKind
 {
     /// <summary>The request was malformed, or asked for something that does not exist.</summary>
     BadRequest,
 
-    /// <summary>No key, or a key that is unknown, revoked or missing the <c>db.download</c> scope.</summary>
+    /// <summary>The key is unknown, revoked or missing the <c>db.download</c> scope.</summary>
     Unauthorized,
 
     /// <summary>The key is valid but its organization holds no live license for this database.</summary>
@@ -25,7 +25,7 @@ public enum ErrorKind
     /// </summary>
     RateLimited,
 
-    /// <summary>An allowance is spent. Retrying will not help.</summary>
+    /// <summary>The organization's quota is spent, or a paid key's overage cap is reached. Retrying will not help.</summary>
     QuotaExceeded,
 
     /// <summary>The API failed. Worth retrying.</summary>
@@ -69,17 +69,17 @@ public class InternetDataException : Exception
 }
 
 /// <summary>
-/// The answer has the basics alone: the organization's lookups with every field are used up, which
-/// is a free key's full answers for the UTC day, or a paid key's quota or overage cap.
+/// The answer carries <c>cap_reached</c> true. The API refuses a spent quota with a <c>429</c>
+/// instead, so none does today.
 /// </summary>
 /// <remarks>
-/// <para>Raised for any answer whose <c>cap_reached</c> is true: a lookup, <c>MyIpAsync</c> with a
-/// key, an AS, a domain and, as that entry's <see cref="BatchResult.Error"/>, a batch entry, whether
-/// the answer is fresh or from the cache. Its <see cref="InternetDataException.Kind"/> is
+/// <para>Raised for any answer whose <c>cap_reached</c> is true: a lookup, <c>MyIpAsync</c>, an AS,
+/// a domain and, as that entry's <see cref="BatchResult.Error"/>, a batch entry, whether the answer
+/// is fresh or from the cache. Its <see cref="InternetDataException.Kind"/> is
 /// <see cref="ErrorKind.QuotaExceeded"/>, its status 200, and it is never retried and never
 /// retryable. There is no option that turns it off: a program that wants the basics catches it and
 /// reads <see cref="Result"/>.</para>
-/// <para>A bogon, and an answer to a call with no key, never carry the flag, so neither raises it.</para>
+/// <para>A bogon never carries the flag, so it never raises it.</para>
 /// </remarks>
 /// <typeparam name="TAnswer">
 /// What the call answers: <see cref="InternetData.Result"/> for an address and <c>MyIpAsync</c>,
@@ -96,7 +96,7 @@ public sealed class CappedAnswerException<TAnswer> : InternetDataException
         this.Result = result;
     }
 
-    /// <summary>The answer, with the basics: <c>CapReached</c> is true and every other member the plan allows is there.</summary>
+    /// <summary>The answer: <c>CapReached</c> is true and every other member the plan allows is there.</summary>
     public TAnswer Result { get; }
 }
 

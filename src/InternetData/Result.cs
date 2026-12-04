@@ -15,8 +15,8 @@ namespace InternetData;
 /// flags, the AS's <see cref="InternetData.Asn.Type"/>, <see cref="Company"/> and <see cref="Abuse"/>
 /// too: an answer without them reads <c>null</c>, never <c>false</c>, an empty string or an empty
 /// object.</para>
-/// <para>An answer with <see cref="CapReached"/> true has the basics alone: a lookup that gets one
-/// raises <see cref="CappedAnswerException{TAnswer}"/>, which carries it as
+/// <para>An answer with <see cref="CapReached"/> true (none is today) raises
+/// <see cref="CappedAnswerException{TAnswer}"/>, which carries it as
 /// <see cref="CappedAnswerException{TAnswer}.Result"/>.</para>
 /// </remarks>
 public sealed class Result
@@ -144,7 +144,7 @@ public sealed class Result
     /// </remarks>
     public bool IsBogon => raw.IsBogon;
 
-    /// <summary>Whether the address is in VPN IP: a VPN service's server. Paid plans and a free key's full answers.</summary>
+    /// <summary>Whether the address is in VPN IP: a VPN service's server. Data plan only.</summary>
     public bool? IsVpn => raw.IsVpn;
 
     /// <summary>Whether the address is in Tor IP: a Tor exit. On every answer.</summary>
@@ -156,31 +156,30 @@ public sealed class Result
     /// </summary>
     public bool IsRelay => raw.IsRelay;
 
-    /// <summary>Whether the address is in Residential Proxy IP's 90-day window. Paid plans and a free key's full answers.</summary>
+    /// <summary>Whether the address is in Residential Proxy IP's 90-day window. Data plan only.</summary>
     public bool? IsResproxy => raw.IsResproxy;
 
-    /// <summary>Whether the address is in Datacenter Proxy IP's 90-day window. Paid plans and a free key's full answers.</summary>
+    /// <summary>Whether the address is in Datacenter Proxy IP's 90-day window. Data plan only.</summary>
     public bool? IsDcproxy => raw.IsDcproxy;
 
-    /// <summary>Whether the address is in Mobile Proxy IP's 90-day window. Paid plans and a free key's full answers.</summary>
+    /// <summary>Whether the address is in Mobile Proxy IP's 90-day window. Data plan only.</summary>
     public bool? IsMobproxy => raw.IsMobproxy;
 
     /// <summary>
     /// Whether the address is in Public Proxy IP: a public proxy listens on it, or its traffic left
-    /// from it. Paid plans and a free key's full answers.
+    /// from it. Data plan only.
     /// </summary>
     public bool? IsPubproxy => raw.IsPubproxy;
 
-    /// <summary>Whether the address is in Hosting IP: a hosting or cloud network. Paid plans and a free key's full answers.</summary>
+    /// <summary>Whether the address is in Hosting IP: a hosting or cloud network. Data plan only.</summary>
     public bool? IsHosting => raw.IsHosting;
 
-    /// <summary>Whether the address is in CDN IP: a content delivery network. Paid plans and a free key's full answers.</summary>
+    /// <summary>Whether the address is in CDN IP: a content delivery network. Data plan only.</summary>
     public bool? IsCdn => raw.IsCdn;
 
     /// <summary>
     /// Whether the address is in Bot IP: an automated client's, such as a search engine's or an AI
-    /// company's crawler, an uptime monitor, an internet scanner or a webhook sender. Paid plans and
-    /// a free key's full answers.
+    /// company's crawler, an uptime monitor, an internet scanner or a webhook sender. Data plan only.
     /// </summary>
     public bool? IsBot => raw.IsBot;
 
@@ -188,46 +187,42 @@ public sealed class Result
     public bool IsAnycast => raw.IsAnycast;
 
     /// <summary>
-    /// Whether the address is in Carrier IP: a mobile carrier's address space. Paid plans and a
-    /// free key's full answers.
+    /// Whether the address is in Carrier IP: a mobile carrier's address space. Data plan only.
     /// </summary>
     public bool? IsCarrier => raw.IsCarrier;
 
     /// <summary>
-    /// Whether the address is in Satellite IP: a satellite operator's address space. Paid plans and
-    /// a free key's full answers.
+    /// Whether the address is in Satellite IP: a satellite operator's address space. Data plan only.
     /// </summary>
     public bool? IsSatellite => raw.IsSatellite;
 
     /// <summary>
-    /// Whether the address is in SSH IP: an SSH server answered on it. Paid plans and a free key's full answers.
+    /// Whether the address is in SSH IP: an SSH server answered on it. Data plan only.
     /// </summary>
     public bool? IsSsh => raw.IsSsh;
 
     /// <summary>
-    /// Whether the address is in SMTP IP: a mail server answered on it. Paid plans and a free key's full answers.
+    /// Whether the address is in SMTP IP: a mail server answered on it. Data plan only.
     /// </summary>
     public bool? IsSmtp => raw.IsSmtp;
 
     /// <summary>
-    /// Whether the address is in Web IP: a web server answered on it on port 80 or 443. Paid plans
-    /// and a free key's full answers.
+    /// Whether the address is in Web IP: a web server answered on it on port 80 or 443. Data plan only.
     /// </summary>
     public bool? IsWeb => raw.IsWeb;
 
     /// <summary>
-    /// Whether the address is in DNS Resolver IP: an open DNS resolver answered on it. Paid plans and
-    /// a free key's full answers.
+    /// Whether the address is in DNS Resolver IP: an open DNS resolver answered on it. Data plan only.
     /// </summary>
     public bool? IsDnsResolver => raw.IsDnsResolver;
 
     /// <summary>
     /// Whether the address is in BitTorrent IP: a BitTorrent client was seen on it in the last 90
-    /// days. Paid plans and a free key's full answers.
+    /// days. Data plan only.
     /// </summary>
     public bool? IsBittorrent => raw.IsBittorrent;
 
-    /// <summary>VPN IP's row. Empty when <see cref="IsVpn"/> is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>VPN IP's row. Empty when <see cref="IsVpn"/> is false. Data plan only.</summary>
     public ClassDetail? Vpn => raw.Vpn;
 
     /// <summary>Tor IP's row. Empty when <see cref="IsTor"/> is false. On every answer.</summary>
@@ -236,40 +231,40 @@ public sealed class Result
     /// <summary>Relay IP's row. Empty when <see cref="IsRelay"/> is false. On every answer.</summary>
     public ClassDetail Relay => raw.Relay;
 
-    /// <summary>Detail behind <see cref="IsResproxy"/>. Empty when it is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>Detail behind <see cref="IsResproxy"/>. Empty when it is false. Data plan only.</summary>
     public ProxyDetail? Resproxy => raw.Resproxy;
 
-    /// <summary>Detail behind <see cref="IsDcproxy"/>. Empty when it is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>Detail behind <see cref="IsDcproxy"/>. Empty when it is false. Data plan only.</summary>
     public ProxyDetail? Dcproxy => raw.Dcproxy;
 
-    /// <summary>Detail behind <see cref="IsMobproxy"/>. Empty when it is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>Detail behind <see cref="IsMobproxy"/>. Empty when it is false. Data plan only.</summary>
     public ProxyDetail? Mobproxy => raw.Mobproxy;
 
-    /// <summary>Detail behind <see cref="IsPubproxy"/>. Empty when it is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>Detail behind <see cref="IsPubproxy"/>. Empty when it is false. Data plan only.</summary>
     public PubproxyDetail? Pubproxy => raw.Pubproxy;
 
-    /// <summary>Detail behind <see cref="IsHosting"/>. Empty when it is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>Detail behind <see cref="IsHosting"/>. Empty when it is false. Data plan only.</summary>
     public ClassDetail? Hosting => raw.Hosting;
 
-    /// <summary>Detail behind <see cref="IsCdn"/>. Empty when it is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>Detail behind <see cref="IsCdn"/>. Empty when it is false. Data plan only.</summary>
     public ClassDetail? Cdn => raw.Cdn;
 
     /// <summary>
     /// Whose bot uses the address, what it does and whether its operator vouches for the address.
-    /// Empty when <see cref="IsBot"/> is false. Paid plans and a free key's full answers.
+    /// Empty when <see cref="IsBot"/> is false. Data plan only.
     /// </summary>
     public BotDetail? Bot => raw.Bot;
 
-    /// <summary>Detail behind <see cref="IsCarrier"/>. Empty when it is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>Detail behind <see cref="IsCarrier"/>. Empty when it is false. Data plan only.</summary>
     public CarrierDetail? Carrier => raw.Carrier;
 
-    /// <summary>Detail behind <see cref="IsSatellite"/>. Empty when it is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>Detail behind <see cref="IsSatellite"/>. Empty when it is false. Data plan only.</summary>
     public SatelliteDetail? Satellite => raw.Satellite;
 
-    /// <summary>Detail behind <see cref="IsSsh"/>. Empty when it is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>Detail behind <see cref="IsSsh"/>. Empty when it is false. Data plan only.</summary>
     public SshDetail? Ssh => raw.Ssh;
 
-    /// <summary>Detail behind <see cref="IsSmtp"/>. Empty when it is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>Detail behind <see cref="IsSmtp"/>. Empty when it is false. Data plan only.</summary>
     public SmtpDetail? Smtp => raw.Smtp;
 
     /// <summary>
@@ -281,15 +276,14 @@ public sealed class Result
     public UserAgentVerdict? UserAgent => raw.UserAgent;
 
     /// <summary>
-    /// A row per port that answered, lowest first. Empty when <see cref="IsWeb"/> is false. Paid
-    /// plans and a free key's full answers.
+    /// A row per port that answered, lowest first. Empty when <see cref="IsWeb"/> is false. Data plan only.
     /// </summary>
     public IReadOnlyList<WebDetail>? Web => raw.Web;
 
-    /// <summary>Detail behind <see cref="IsDnsResolver"/>. Empty when it is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>Detail behind <see cref="IsDnsResolver"/>. Empty when it is false. Data plan only.</summary>
     public DnsResolverDetail? DnsResolver => raw.DnsResolver;
 
-    /// <summary>Detail behind <see cref="IsBittorrent"/>. Empty when it is false. Paid plans and a free key's full answers.</summary>
+    /// <summary>Detail behind <see cref="IsBittorrent"/>. Empty when it is false. Data plan only.</summary>
     public BitTorrentDetail? Bittorrent => raw.Bittorrent;
 
     /// <summary>
@@ -305,7 +299,7 @@ public sealed class Result
     public Asn Asn => raw.Asn;
 
     /// <summary>
-    /// The organization the address belongs to, on paid plans and a free key's full answers. Null on
+    /// The organization the address belongs to, on the Data plan. Null on
     /// an answer without it.
     /// </summary>
     public Company? Company => raw.Company;
@@ -317,18 +311,18 @@ public sealed class Result
     public string Hostname => raw.Hostname;
 
     /// <summary>
-    /// Where to report abuse from the address, on paid plans and a free key's full answers. Null on
+    /// Where to report abuse from the address, on the Data plan. Null on
     /// an answer without it.
     /// </summary>
     public AbuseContact? Abuse => raw.Abuse;
 
-    /// <summary>The registry's record for the range. Paid plans and a free key's full answers.</summary>
+    /// <summary>The registry's record for the range. Data plan only.</summary>
     public Whois? Whois => raw.Whois;
 
-    /// <summary>The RWhois record for the range. Paid plans and a free key's full answers.</summary>
+    /// <summary>The RWhois record for the range. Data plan only.</summary>
     public Rwhois? Rwhois => raw.Rwhois;
 
-    /// <summary>How many registered domains resolve to the address, and the 10 most popular. Paid plans and a free key's full answers.</summary>
+    /// <summary>How many registered domains resolve to the address, and the 10 most popular. Data plan only.</summary>
     public ReverseIp? ReverseIp => raw.ReverseIp;
 
     /// <summary>
@@ -339,14 +333,13 @@ public sealed class Result
     public HostedDomains? HostedDomains => raw.HostedDomains;
 
     /// <summary>
-    /// On every answer to a key: <c>false</c> while the answer has every field, <c>true</c> once the
-    /// organization's allowance is used (a free key's full answers for the UTC day, a paid key's quota
-    /// or overage cap) and the answer has the basics. Null without a key.
+    /// On every answer, <c>false</c>: a key past its organization's quota, or a paid key's overage
+    /// cap, is refused with a <c>429</c> rather than answered, and the member stays for the clients
+    /// that read it.
     /// </summary>
     /// <remarks>
     /// A lookup never returns an answer with this true: it raises
-    /// <see cref="CappedAnswerException{TAnswer}"/>, which holds the answer. Lookups answered past a
-    /// paid key's cap are not billed.
+    /// <see cref="CappedAnswerException{TAnswer}"/>, which holds the answer.
     /// </remarks>
     public bool? CapReached => raw.CapReached;
 

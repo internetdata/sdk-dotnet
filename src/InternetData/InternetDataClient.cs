@@ -16,8 +16,8 @@ namespace InternetData;
 /// it is rebuilt per request. It is safe to use from several threads at once.</para>
 /// <para>The cache is per instance, so an answer is never shared between two clients holding
 /// different API keys and therefore entitled to different fields.</para>
-/// <para>The key is optional: a client built without one sends no <c>Authorization</c> header at
-/// all, and its lookups answer the basics.</para>
+/// <para>Pass the API key you were issued: create a free one in the console at
+/// https://app.internetdata.io.</para>
 /// </remarks>
 public sealed class InternetDataClient : IDisposable
 {
@@ -46,7 +46,7 @@ public sealed class InternetDataClient : IDisposable
     {
     }
 
-    /// <summary>A client with every default and no key, reaching only what needs no license.</summary>
+    /// <summary>A client with every default settings. Pass the key you were issued to <see cref="InternetDataClient(string)"/>.</summary>
     public InternetDataClient()
         : this(new InternetDataClientOptions(), null)
     {
@@ -221,13 +221,13 @@ public sealed class InternetDataClient : IDisposable
     /// </remarks>
     /// <exception cref="InternetDataException">
     /// The lookup failed. Read <see cref="InternetDataException.Kind"/>. Anything but an IP address
-    /// is refused as <see cref="ErrorKind.BadRequest"/> before any request.
+    /// is refused as <see cref="ErrorKind.BadRequest"/> before any request. A spent quota is a
+    /// <c>429</c> without <c>Retry-After</c>, <see cref="ErrorKind.QuotaExceeded"/>, and is never retried.
     /// </exception>
     /// <exception cref="CappedAnswerException{TAnswer}">
-    /// The answer has the basics alone, because the organization's lookups with every field are used
-    /// up (<see cref="ErrorKind.QuotaExceeded"/>, status 200, never retried). Its
-    /// <see cref="CappedAnswerException{TAnswer}.Result"/> is the answer. Catching it is the one way
-    /// to carry on; no option turns it off. A bogon and a call with no key never raise it.
+    /// The answer carries <c>cap_reached</c> true (none does today): <see cref="ErrorKind.QuotaExceeded"/>,
+    /// status 200, never retried. Its <see cref="CappedAnswerException{TAnswer}.Result"/> is the
+    /// answer; no option turns it off. A bogon never raises it.
     /// </exception>
     public async Task<Result> LookupAsync(
         string ip, LookupOptions? options, CancellationToken cancellationToken = default)
@@ -353,13 +353,12 @@ public sealed class InternetDataClient : IDisposable
             AbsoluteExpirationRelativeToNow = LifeOf(result, cacheTtl),
         });
 
-    /// <summary>The longest an answer past a free key's full answers or the overage cap stays cached.</summary>
+    /// <summary>The longest an answer with <c>cap_reached</c> true stays cached.</summary>
     internal static readonly TimeSpan ReducedAnswerLife = TimeSpan.FromSeconds(60);
 
-    // An answer with the basics because the organization's allowance is used (a free key's full
-    // answers for the UTC day, a paid key's quota or overage cap) holds only until a new day, a
-    // raised cap or an upgrade, so it is kept a minute at most rather than the whole TTL. It is
-    // still kept, so a busy address is asked once a minute and not on every lookup.
+    // An answer whose CapReached is true holds only until the quota resets or the plan changes, so
+    // it is kept a minute at most rather than the whole TTL. It is still kept, so a busy address is
+    // asked once a minute and not on every lookup.
     internal static TimeSpan LifeOf(Result result, TimeSpan ttl)
         => result.CapReached == true && ttl > ReducedAnswerLife
             ? ReducedAnswerLife
@@ -413,8 +412,8 @@ public sealed class InternetDataClient : IDisposable
     /// The lookup failed. Read <see cref="InternetDataException.Kind"/>.
     /// </exception>
     /// <exception cref="CappedAnswerException{TAnswer}">
-    /// The answer has the basics alone, because the organization's lookups with every field are used
-    /// up. Its <see cref="CappedAnswerException{TAnswer}.Result"/> is the answer.
+    /// The answer carries <c>cap_reached</c> true (none does today). Its
+    /// <see cref="CappedAnswerException{TAnswer}.Result"/> is the answer.
     /// </exception>
     public async Task<AsnLookupResponse> LookupAsnAsync(
         uint asn, LookupOptions? options, CancellationToken cancellationToken = default)
@@ -446,8 +445,8 @@ public sealed class InternetDataClient : IDisposable
     /// The lookup failed. Read <see cref="InternetDataException.Kind"/>.
     /// </exception>
     /// <exception cref="CappedAnswerException{TAnswer}">
-    /// The answer has the basics alone, because the organization's lookups with every field are used
-    /// up. Its <see cref="CappedAnswerException{TAnswer}.Result"/> is the answer.
+    /// The answer carries <c>cap_reached</c> true (none does today). Its
+    /// <see cref="CappedAnswerException{TAnswer}.Result"/> is the answer.
     /// </exception>
     public async Task<DomainLookupResponse> LookupDomainAsync(
         string domain, LookupOptions? options, CancellationToken cancellationToken = default)
@@ -471,7 +470,7 @@ public sealed class InternetDataClient : IDisposable
     /// </summary>
     /// <remarks>
     /// The same answer <see cref="LookupAsync(string, CancellationToken)"/> would give for that
-    /// address, at the same cost against your allowance. The address is the one our edge observed,
+    /// address, at the same cost against your organization's quota. The address is the one our edge observed,
     /// so a call made through a proxy or a VPN reports the exit it left through - usually the point
     /// of asking.
     /// <para>
@@ -483,8 +482,8 @@ public sealed class InternetDataClient : IDisposable
     /// The lookup failed. Read <see cref="InternetDataException.Kind"/>.
     /// </exception>
     /// <exception cref="CappedAnswerException{TAnswer}">
-    /// The answer has the basics alone, because the organization's lookups with every field are used
-    /// up. Its <see cref="CappedAnswerException{TAnswer}.Result"/> is the answer.
+    /// The answer carries <c>cap_reached</c> true (none does today). Its
+    /// <see cref="CappedAnswerException{TAnswer}.Result"/> is the answer.
     /// </exception>
     public async Task<Result> MyIpAsync(
         LookupOptions? options, CancellationToken cancellationToken = default)
@@ -506,11 +505,11 @@ public sealed class InternetDataClient : IDisposable
     /// <see cref="MyIpAsync(CancellationToken)"/> and means something quite different: one is which
     /// address you are calling FROM, the other is what the key you are calling WITH may spend.
     /// <para>
-    /// Unlike a lookup there is no useful unauthenticated answer, so a client built without an API
-    /// key gets an unauthorized error rather than a partial one.
+    /// Needs an API key.
     /// </para>
     /// <para>
-    /// Usage is what has been spent against the plan's allowance in the current window.
+    /// Usage counts against your organization's quota, from <c>window_start</c> to <c>window_end</c>:
+    /// the same number a lookup is gated on.
     /// </para>
     /// <para>
     /// Deliberately NOT cached: the whole point is what has been spent, and a cached answer is a
@@ -547,13 +546,13 @@ public sealed class InternetDataClient : IDisposable
     /// its error as its value, so one bad entry cannot lose the rest of the answers: the API reports
     /// a per-entry failure with the status the single lookup would have answered, and a chunk that
     /// fails as a whole marks every address in it. Iteration order is the order the addresses were
-    /// first seen in the input. The batch endpoint needs a paid plan: without a key every address in
-    /// a request of two or more carries an <see cref="ErrorKind.Unauthorized"/> error, and a
-    /// free-plan key's request of two or more a <see cref="ErrorKind.BadRequest"/> (HTTP 402). A
-    /// request of one address is answered as its lookup would be. An entry whose answer has the basics
-    /// alone, because the organization's lookups with every field are used up, is that entry's error:
-    /// a <see cref="CappedAnswerException{TAnswer}"/> holding the answer, whether it is fresh or from
-    /// the cache, and the batch still returns.
+    /// first seen in the input. The batch endpoint needs a paid plan: a free-plan key's request of two
+    /// or more is a <see cref="ErrorKind.BadRequest"/> (HTTP 402). A request of one address is
+    /// answered as its lookup would be. An entry the API refuses for a spent quota is that entry's
+    /// error, <see cref="ErrorKind.QuotaExceeded"/>, and the batch still returns. An entry whose
+    /// answer carries <c>cap_reached</c> true (none does today) is a
+    /// <see cref="CappedAnswerException{TAnswer}"/> holding the answer, whether it is fresh or from
+    /// the cache.
     /// </remarks>
     /// <exception cref="InternetDataException">
     /// <see cref="BatchOptions.Concurrency"/> is below 1, refused as

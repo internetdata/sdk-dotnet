@@ -4,10 +4,9 @@ namespace InternetData;
 public sealed class InternetDataClientOptions
 {
     /// <summary>
-    /// Your API key. Without one a lookup answers the basics, and no <c>Authorization</c> header is
-    /// sent at all. A free key answers more: every field on its organization's first lookups each UTC
-    /// day, then the basics. A batch needs a key on a paid plan, and a database download one carrying
-    /// the <c>db.download</c> scope.
+    /// Your API key, from the console at https://app.internetdata.io, where a free one needs no card.
+    /// A batch needs a key on a paid plan, and a database download one carrying the
+    /// <c>db.download</c> scope.
     /// </summary>
     public string? ApiKey { get; set; }
 
@@ -26,9 +25,8 @@ public sealed class InternetDataClientOptions
 
     /// <summary>
     /// How long an answer stays fresh. Default 1 hour. An answer whose
-    /// <see cref="Result.CapReached"/> is true stays a minute at most, since a new UTC day, a raised
-    /// cap or a paid plan ends it, and each lookup that finds it there raises
-    /// <see cref="CappedAnswerException{TAnswer}"/> again.
+    /// <see cref="Result.CapReached"/> is true (none is today) stays a minute at most, and each
+    /// lookup that finds it there raises <see cref="CappedAnswerException{TAnswer}"/> again.
     /// </summary>
     public TimeSpan CacheTtl { get; set; } = TimeSpan.FromHours(1);
 
