@@ -14,7 +14,8 @@ each must be found exactly where it is expected or the run fails:
   them: Wire.cs's AnswerMembers names both, and HeldOptional says why.
 - Spec 2026.11.23 gives 23 `first_seen` and `last_seen` members `format:
   date`, which NSwag would generate as `DateOnly?` where they were `string?`.
-  They stay strings, handed back as served, until a major moves them.
+  They stay strings, handed back as served, until a major moves them. The ISP proxy
+  detail's two (spec 2026.12.04) stay strings beside the other proxy details'.
 
 Nothing is dropped whole: the answer's `user_agent` verdict is generated, and
 the batch's `user_agents` reaches only the internal batch request, whose body
@@ -43,6 +44,8 @@ DATE_FORMAT_DROPPED = [
     ("ClassDetail", "last_seen"),
     ("ProxyDetail", "first_seen"),
     ("ProxyDetail", "last_seen"),
+    ("IspproxyDetail", "first_seen"),
+    ("IspproxyDetail", "last_seen"),
     ("PubproxyDetail", "last_seen"),
     ("BotDetail", "first_seen"),
     ("BotDetail", "last_seen"),

@@ -50,6 +50,7 @@ public sealed class Result
             IsResproxy = false,
             IsDcproxy = false,
             IsMobproxy = false,
+            IsIspproxy = false,
             IsPubproxy = false,
             IsHosting = false,
             IsCdn = false,
@@ -68,6 +69,7 @@ public sealed class Result
             Resproxy = new ProxyDetail(),
             Dcproxy = new ProxyDetail(),
             Mobproxy = new ProxyDetail(),
+            Ispproxy = new IspproxyDetail(),
             Pubproxy = new PubproxyDetail(),
             Hosting = new ClassDetail(),
             Cdn = new ClassDetail(),
@@ -166,6 +168,12 @@ public sealed class Result
     public bool? IsMobproxy => raw.IsMobproxy;
 
     /// <summary>
+    /// Whether the address is in ISP Proxy IP's 90-day window: a proxy server in a datacenter, on address
+    /// space an internet service provider registers or announces. Data plan only.
+    /// </summary>
+    public bool? IsIspproxy => raw.IsIspproxy;
+
+    /// <summary>
     /// Whether the address is in Public Proxy IP: a public proxy listens on it, or its traffic left
     /// from it. Data plan only.
     /// </summary>
@@ -239,6 +247,9 @@ public sealed class Result
 
     /// <summary>Detail behind <see cref="IsMobproxy"/>. Empty when it is false. Data plan only.</summary>
     public ProxyDetail? Mobproxy => raw.Mobproxy;
+
+    /// <summary>Detail behind <see cref="IsIspproxy"/>. Empty when it is false. Data plan only.</summary>
+    public IspproxyDetail? Ispproxy => raw.Ispproxy;
 
     /// <summary>Detail behind <see cref="IsPubproxy"/>. Empty when it is false. Data plan only.</summary>
     public PubproxyDetail? Pubproxy => raw.Pubproxy;

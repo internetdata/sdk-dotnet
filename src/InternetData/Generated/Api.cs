@@ -5640,6 +5640,12 @@ namespace InternetData
         public bool? IsMobproxy { get; set; } = default!;
 
         /// <summary>
+        /// In ISP Proxy IP's 90-day window: a proxy server in a datacenter, on address space an internet service provider registers or announces. On a paid plan.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("is_ispproxy")]
+        public bool? IsIspproxy { get; set; } = default!;
+
+        /// <summary>
         /// In Public Proxy IP: a public proxy listens here, or its traffic left from here. On a paid plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_pubproxy")]
@@ -5746,6 +5752,12 @@ namespace InternetData
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("mobproxy")]
         public ProxyDetail? Mobproxy { get; set; } = default!;
+
+        /// <summary>
+        /// `{}` when `is_ispproxy` is false. On a paid plan.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("ispproxy")]
+        public IspproxyDetail? Ispproxy { get; set; } = default!;
 
         /// <summary>
         /// `{}` when `is_pubproxy` is false. On a paid plan.
@@ -5957,6 +5969,59 @@ namespace InternetData
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("providers_num")]
         public int? ProvidersNum { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// ISP Proxy IP's detail: a proxy server in a datacenter, on address space an internet
+    /// <br/>service provider registers or announces, listed at least once in the last 90 days.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class IspproxyDetail
+    {
+
+        /// <summary>
+        /// The proxy network's ID in its catalog, empty where unattributed.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("provider")]
+        public string? Provider { get; set; } = default!;
+
+        /// <summary>
+        /// The name the catalog gives it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("provider_name")]
+        public string? ProviderName { get; set; } = default!;
+
+        /// <summary>
+        /// The first day the address was listed as an ISP proxy, kept while it stays listed.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("first_seen")]
+        public string? FirstSeen { get; set; } = default!;
+
+        /// <summary>
+        /// The last day it was listed, earlier than the newest day once it is no longer listed.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
+        public string? LastSeen { get; set; } = default!;
+
+        /// <summary>
+        /// How strongly the address is known to be an ISP proxy: `high` where a proxy service is
+        /// <br/>known to sell or run it, `medium` where it runs as a proxy server whose seller isn't
+        /// <br/>known, `low` where it shares a leased block with such addresses.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("confidence")]
+        public IspproxyDetailConfidence? Confidence { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -8678,6 +8743,53 @@ namespace InternetData
         public static bool operator !=(AccountCredentialKind? left, AccountCredentialKind? right) => !(left == right);
 
         static AccountCredentialKind IVocabulary<AccountCredentialKind>.Of(string value) => new(value);
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<IspproxyDetailConfidence>))]
+    public sealed class IspproxyDetailConfidence : System.IEquatable<IspproxyDetailConfidence>, IVocabulary<IspproxyDetailConfidence>
+    {
+        /// <summary><c>high</c></summary>
+        public static IspproxyDetailConfidence High { get; } = new("high");
+
+        /// <summary><c>medium</c></summary>
+        public static IspproxyDetailConfidence Medium { get; } = new("medium");
+
+        /// <summary><c>low</c></summary>
+        public static IspproxyDetailConfidence Low { get; } = new("low");
+
+        /// <summary>Every value this release was built with, in the spec's order.</summary>
+        public static System.Collections.Generic.IReadOnlyList<IspproxyDetailConfidence> Known { get; } = [High, Medium, Low];
+
+        /// <summary>A value as the API spells it, one this release was built with or not.</summary>
+        public IspproxyDetailConfidence(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+        }
+
+        /// <summary>The value as the API spells it.</summary>
+        public string Value { get; }
+
+        /// <summary>
+        /// Whether this release was built with the value, one of <see cref="Known"/>. A value the API
+        /// added since reads as itself with this false, rather than failing the call.
+        /// </summary>
+        public bool IsKnown => System.Linq.Enumerable.Contains(Known, this);
+
+        public bool Equals(IspproxyDetailConfidence? other) => other is not null && string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        public override bool Equals(object? obj) => Equals(obj as IspproxyDetailConfidence);
+
+        public override int GetHashCode() => System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>The value as the API spells it.</summary>
+        public override string ToString() => Value;
+
+        public static bool operator ==(IspproxyDetailConfidence? left, IspproxyDetailConfidence? right) => left is null ? right is null : left.Equals(right);
+
+        public static bool operator !=(IspproxyDetailConfidence? left, IspproxyDetailConfidence? right) => !(left == right);
+
+        static IspproxyDetailConfidence IVocabulary<IspproxyDetailConfidence>.Of(string value) => new(value);
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]

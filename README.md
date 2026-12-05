@@ -42,6 +42,8 @@ Console.WriteLine(result.Location.City);      // Vienna, on the Data plan
 Console.WriteLine(result.Bot?.ProviderName);  // Google, for a crawler's address, on the Data plan
 ```
 
+`IsIspproxy` and `Ispproxy` (`is_ispproxy` and `ispproxy` on the wire) are Data plan members too: an ISP proxy, a proxy server in a datacenter on address space an internet service provider registers or announces, so you can treat it apart from a datacenter proxy.
+
 ### When the quota is spent
 
 The API answers a spent quota with a `429`, raised as an `InternetDataException` whose `Kind` is `QuotaExceeded`. It carries no `Retry-After`, since the quota lasts until it resets, so it is never retried. A paid key whose organization's overage cap is reached gets the same refusal.
