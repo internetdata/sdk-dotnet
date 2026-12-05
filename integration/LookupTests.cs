@@ -3,11 +3,12 @@ using Xunit;
 namespace InternetData.Integration;
 
 // The published package looking addresses, an AS and a domain up, without a key against staging
-// and prod, and with the CI key against staging. That key's organization is on the free plan, whose
-// full answers for the UTC day every SDK's run shares, and the day's are usually spent: a keyed lookup
-// either answers with cap_reached false or raises quota_exceeded whose result has cap_reached true,
-// so each keyed test asserts by that relation and never by which half it gets. Nothing pins a field
-// COUNT: presence is the plan, the value is the answer.
+// and prod, and with the CI key against staging. That key's organization is on the free plan: its
+// lookups answer the basics, every paid member absent and cap_reached false, until the organization's
+// quota every SDK's run shares is spent, and then each is a 429 without Retry-After, raised as
+// quota_exceeded and sent once. A keyed test asserts by that relation, an answer that is the basics
+// or a spent quota, and never by which one it gets. Nothing pins a field COUNT: presence is the plan,
+// the value is the answer.
 public class LookupTests
 {
     // A stable public address on every plan: Google's anycast resolver.
@@ -46,7 +47,9 @@ public class LookupTests
             Assert.Null(result.Asn.Type);
             Assert.Null(result.IsVpn);
             Assert.Null(result.IsHosting);
+            Assert.Null(result.IsIspproxy);
             Assert.Null(result.Vpn);
+            Assert.Null(result.Ispproxy);
             Assert.Null(result.Location.City);
             Assert.Null(result.Location.Latitude);
             Assert.Null(result.Whois);
@@ -108,6 +111,8 @@ public class LookupTests
 
         Assert.True(result.IsBogon, "a private address must be answered locally");
         Assert.False(result.IsVpn);
+        Assert.False(result.IsIspproxy);
+        Assert.NotNull(result.Ispproxy);
         Assert.True(Bogon.IsBogon("10.0.0.1"), "the standalone function must agree with the client");
         Assert.True(client.IsBogon("10.0.0.1"));
         // Answered in the widest shape, whatever the plan.
@@ -139,18 +144,22 @@ public class LookupTests
     }
 
     [Fact]
-    public async Task TheCiKeyReachesTheWireAndItsLookupIsAnsweredInFullOrRaisesTheCappedAnswer()
+    public async Task TheCiKeyReachesTheWireAndItsLookupIsTheBasicsOrASpentQuota()
     {
         var (client, recorder) = Staging.Client();
         using (client)
         {
-            // The organization's first lookups each UTC day are answered in full, the rest with the
-            // basics, which a lookup raises: which half a run sees depends on what the day has left.
-            var (result, capped) = await Keyed(() => client.LookupAsync(Probe));
+            // The organization's lookups answer the basics until its quota is spent, and then raise
+            // quota_exceeded: which one a run sees depends on what every other run left.
+            var result = await Keyed(() => client.LookupAsync(Probe));
 
             Assert.True(recorder.CarriedKey, "the CI key never reached the wire");
-            Assert.Equal(Probe, result.Ip);
-            AssertByRelation(result, capped);
+            Assert.Equal(new[] { "/" + Probe }, recorder.Seen.Select(fact => fact.Path).ToArray());
+            if (result is not null)
+            {
+                Assert.Equal(Probe, result.Ip);
+                AssertBasics(result);
+            }
         }
     }
 
@@ -198,45 +207,62 @@ public class LookupTests
         {
             var answers = await client.LookupBatchAsync(new[] { Probe });
 
-            // A batch of one is answered as its lookup: in full, or as the capped answer's error.
+            // A batch of one is answered as its lookup: the basics, or the spent quota's refusal.
             var entry = answers[Probe];
             if (entry.IsSuccess)
             {
-                AssertByRelation(entry.Result!, capped: false);
+                Assert.Equal(Probe, entry.Result!.Ip);
+                AssertBasics(entry.Result!);
                 return;
             }
-            var error = Assert.IsType<CappedAnswerException<Result>>(entry.Error);
-            AssertByRelation(error.Result, capped: true);
-            Assert.Equal(Probe, error.Result.Ip);
+            AssertSpentQuota(entry.Error!);
         }
     }
 
-    // A keyed lookup: its answer, and whether it raised the capped one.
-    private static async Task<(Result Result, bool Capped)> Keyed(Func<Task<Result>> lookup)
+    // A keyed lookup: its answer, or null when the organization's quota is spent and it raised.
+    private static async Task<Result?> Keyed(Func<Task<Result>> lookup)
     {
         try
         {
-            return (await lookup(), false);
+            return await lookup();
         }
-        catch (CappedAnswerException<Result> capped)
+        catch (InternetDataException spent) when (spent.Kind == ErrorKind.QuotaExceeded)
         {
-            Assert.Equal(ErrorKind.QuotaExceeded, capped.Kind);
-            Assert.Equal(200, capped.StatusCode);
-            Assert.False(capped.Retryable);
-            return (capped.Result, true);
+            AssertSpentQuota(spent);
+            return null;
         }
     }
 
-    // Presence is the plan and cap_reached says which one the answer is: every field while it is
-    // false, the basics once it is true.
-    private static void AssertByRelation(Result result, bool capped)
+    // A spent quota is a 429 without Retry-After, which the library never retries.
+    private static void AssertSpentQuota(InternetDataException spent)
     {
-        Assert.Equal(capped, result.CapReached);
-        Assert.Equal(!capped, result.IsHosting is not null);
-        Assert.Equal(!capped, result.Location.City is not null);
-        Assert.Equal(!capped, result.Company is not null);
-        Assert.Equal(!capped, result.Abuse is not null);
-        Assert.Equal(!capped, result.Asn.Type is not null);
+        Assert.Equal(ErrorKind.QuotaExceeded, spent.Kind);
+        Assert.Equal(429, spent.StatusCode);
+        Assert.False(spent.Retryable);
+    }
+
+    // The free plan's answer, which is all a free key gets: every paid member is absent, as it is
+    // without a key, and nothing is past a quota that answers or refuses and never half answers.
+    private static void AssertBasics(Result result)
+    {
+        Assert.Equal(false, result.CapReached);
+        Assert.Null(result.IsVpn);
+        Assert.Null(result.IsHosting);
+        Assert.Null(result.IsCdn);
+        Assert.Null(result.IsResproxy);
+        Assert.Null(result.IsDcproxy);
+        Assert.Null(result.IsMobproxy);
+        Assert.Null(result.IsIspproxy);
+        Assert.Null(result.IsPubproxy);
+        Assert.Null(result.IsBot);
+        Assert.Null(result.Vpn);
+        Assert.Null(result.Dcproxy);
+        Assert.Null(result.Ispproxy);
+        Assert.Null(result.Location.City);
+        Assert.Null(result.Company);
+        Assert.Null(result.Abuse);
+        Assert.Null(result.Asn.Type);
+        Assert.Null(result.Whois);
     }
 
     private static (InternetDataClient Client, RecordingHandler Recorder) Keyless(string host)
