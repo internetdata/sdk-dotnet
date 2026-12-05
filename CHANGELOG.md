@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.2.0 - 2026-12-05
+
+### Features
+
+- Read whether an address is an ISP proxy: IsIspproxy and Ispproxy ([`9865c6d`](https://github.com/internetdata/sdk-dotnet/commit/9865c6d0e2f03d67fcfb0b16cae5117a8366dd0c))
+
+### Fixes
+
+- Docs: a free key answers the basics on its quota, and examples pass a key ([`3c606a7`](https://github.com/internetdata/sdk-dotnet/commit/3c606a7919307b2a3fd0e4615301b477c759b5c2))
+
 ## 4.1.0 - 2026-12-03
 
 ### Features
