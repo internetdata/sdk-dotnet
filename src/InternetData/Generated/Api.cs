@@ -169,6 +169,16 @@ namespace InternetData
                             throw new WireException<Error>("The request comes from an address outside the key\'s or its\norganization\'s allowed addresses. Change the allowlist or call from an\nallowed address: the key itself is fine. Or the key was sent over\nplain HTTP, refused whatever the key: use `https://`.\n`rc`: `IP_NOT_ALLOWED`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 503)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<Error>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<Error>("Your key could not be checked just now, which says nothing about the\nkey, so try again shortly.\n`rc`: `UNAVAILABLE`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -339,7 +349,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("The current build has not been published yet.\n`rc`: `NOT_AVAILABLE`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The current build has not been published yet (`NOT_AVAILABLE`); or\nyour key could not be checked just now (`UNAVAILABLE`), which says\nnothing about the key, so try again shortly.\n`rc`: `NOT_AVAILABLE`, `UNAVAILABLE`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
 
@@ -494,7 +504,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("The current build has not been published yet.\n`rc`: `NOT_AVAILABLE`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The current build has not been published yet (`NOT_AVAILABLE`); or\nyour key could not be checked just now (`UNAVAILABLE`), which says\nnothing about the key, so try again shortly.\n`rc`: `NOT_AVAILABLE`, `UNAVAILABLE`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -648,7 +658,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("The current build has not been published yet.\n`rc`: `NOT_AVAILABLE`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The current build has not been published yet (`NOT_AVAILABLE`); or\nyour key could not be checked just now (`UNAVAILABLE`), which says\nnothing about the key, so try again shortly.\n`rc`: `NOT_AVAILABLE`, `UNAVAILABLE`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -769,6 +779,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<Error>("The request comes from an address outside the key\'s or its\norganization\'s allowed addresses. Change the allowlist or call from an\nallowed address: the key itself is fine. Or the key was sent over\nplain HTTP, refused whatever the key: use `https://`.\n`rc`: `IP_NOT_ALLOWED`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 503)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<Error>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<Error>("Your key could not be checked just now, which says nothing about the\nkey, so try again shortly.\n`rc`: `UNAVAILABLE`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -5646,7 +5666,7 @@ namespace InternetData
         public bool? IsIspproxy { get; set; } = default!;
 
         /// <summary>
-        /// In Public Proxy IP: a public proxy listens here, or its traffic left from here. On a paid plan.
+        /// In Public Proxy IP's 90-day window: a public proxy listens here, or its traffic left from here. On a paid plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_pubproxy")]
         public bool? IsPubproxy { get; set; } = default!;

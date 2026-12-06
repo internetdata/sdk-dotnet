@@ -174,8 +174,8 @@ public sealed class Result
     public bool? IsIspproxy => raw.IsIspproxy;
 
     /// <summary>
-    /// Whether the address is in Public Proxy IP: a public proxy listens on it, or its traffic left
-    /// from it. Data plan only.
+    /// Whether the address is in Public Proxy IP's 90-day window: a public proxy listens on it, or its
+    /// traffic left from it. Data plan only.
     /// </summary>
     public bool? IsPubproxy => raw.IsPubproxy;
 
