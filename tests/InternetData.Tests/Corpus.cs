@@ -48,13 +48,13 @@ internal static class Corpus
 
     // Reads a generated type's member by the wire name its JsonPropertyName carries, which is not
     // always the PascalCase of it: `asn.asn` is Asn.Number.
-    internal static object? Field(object owner, string wireName)
-    {
-        var property = owner.GetType().GetProperties().SingleOrDefault(
+    internal static object? Field(object owner, string wireName) => Property(owner, wireName).GetValue(owner);
+
+    // The property that carries a wire name on a generated type.
+    internal static PropertyInfo Property(object owner, string wireName)
+        => owner.GetType().GetProperties().SingleOrDefault(
                 p => p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name == wireName)
             ?? throw new InvalidOperationException($"{owner.GetType().Name} has no member for {wireName}");
-        return property.GetValue(owner);
-    }
 
     internal static string Pascal(string wireName)
         => string.Concat(wireName.Split('_').Select(p => p[..1].ToUpperInvariant() + p[1..]));

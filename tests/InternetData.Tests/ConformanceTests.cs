@@ -330,6 +330,28 @@ public class ConformanceTests
                 }
             }
         }
+        if (expect.TryGetProperty("presentIn", out var presentIn))
+        {
+            foreach (var owner in presentIn.EnumerateObject())
+            {
+                var parent = Read(answer, owner.Name);
+                Assert.True(parent is not null, $"{name}: {owner.Name} must be present");
+                foreach (var member in owner.Value.EnumerateObject())
+                {
+                    var property = Corpus.Property(parent, member.Name);
+                    // Swapped attributes would still round-trip, so the property named for a member
+                    // must be the one carrying it; `asn.asn` is `Asn.Number`.
+                    if (member.Name != owner.Name)
+                    {
+                        Assert.True(
+                            property.Name == Corpus.Pascal(member.Name),
+                            $"{name}: {owner.Name}.{member.Name} is read by {property.Name}");
+                    }
+                    Corpus.AssertWire(
+                        member.Value, property.GetValue(parent), $"{name}: {owner.Name}.{member.Name}");
+                }
+            }
+        }
     }
 
     [Fact]
