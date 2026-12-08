@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.3.1 - 2026-12-08
+
+### Fixes
+
+- Middleware: AllowBots sends the User-Agent of 36 more named crawlers ([`a62493d`](https://github.com/internetdata/sdk-dotnet/commit/a62493d3f5ac678d54713c4836c8af5d173226b1))
+
 ## 4.3.0 - 2026-12-07
 
 ### Fixes
