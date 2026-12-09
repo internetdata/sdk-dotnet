@@ -39,43 +39,54 @@ public class ClientTests
 
     // The authorization server is the apex, which the lookups' host is not: discovery answers 404
     // on https://api.internetdata.io and 200 on https://internetdata.io (measured 2026-11-13).
-    [Theory]
-    [InlineData("https://api.internetdata.io", "https://internetdata.io")]
-    [InlineData("https://api-staging.internetdata.io", "https://staging.internetdata.io")]
-    [InlineData("https://API.internetdata.io/", "https://internetdata.io")]
-    [InlineData("https://internetdata.io", "https://internetdata.io")]
-    [InlineData("https://staging.internetdata.io", "https://staging.internetdata.io")]
-    [InlineData("http://127.0.0.1:8080", "http://127.0.0.1:8080")]
-    [InlineData("http://api-local:8080", "http://api-local:8080")]
-    [InlineData("https://apis.example.com", "https://apis.example.com")]
-    public async Task OauthIsAskedOfTheApexAndEverythingElseOfTheBaseUrl(string baseUrl, string apex)
+    [Fact]
+    public async Task OauthIsAskedOfTheApexAndEverythingElseOfTheBaseUrl()
     {
-        var seen = new List<string>();
-        var handler = new StubHandler(request =>
+        const string Discovery = """{"issuer":"i","authorization_endpoint":"a","token_endpoint":"t"}""";
+        var apexes = Corpus.Data.GetProperty("oauth").GetProperty("apex");
+        var cases = apexes.GetProperty("cases").EnumerateArray().ToArray();
+        Assert.True(cases.Length >= 12, $"the corpus holds {cases.Length} apex cases, expected at least 12");
+
+        foreach (var c in cases)
         {
-            lock (seen)
+            var baseUrl = c.GetProperty("baseUrl").GetString()!;
+            var apex = c.GetProperty("apex").GetString()!;
+            var seen = new List<string>();
+            var handler = new StubHandler(request =>
             {
-                seen.Add(request.RequestUri!.GetLeftPart(UriPartial.Path));
-            }
-            return request.RequestUri!.AbsolutePath.Contains(".well-known", StringComparison.Ordinal)
-                ? StubHandler.Json(new Route("""{"issuer":"i","authorization_endpoint":"a","token_endpoint":"t"}"""))
-                : request.RequestUri!.AbsolutePath == "/1.1.1.1"
-                    ? StubHandler.Json(new Route(Stub.LookupBody("1.1.1.1")))
-                    : StubHandler.Json(new Route("""{"databases":[]}"""));
-        });
-        using var client = Stub.Client(handler, new InternetDataClientOptions { BaseUrl = baseUrl });
+                lock (seen)
+                {
+                    seen.Add(request.RequestUri!.GetLeftPart(UriPartial.Path));
+                }
+                var path = request.RequestUri!.AbsolutePath;
+                return path.Contains(".well-known", StringComparison.Ordinal)
+                    ? StubHandler.Json(new Route(Discovery))
+                    : path.EndsWith("/1.1.1.1", StringComparison.Ordinal)
+                        ? StubHandler.Json(new Route(Stub.LookupBody("1.1.1.1")))
+                        : StubHandler.Json(new Route("""{"databases":[]}"""));
+            });
+            using var client = Stub.Client(handler, new InternetDataClientOptions { BaseUrl = baseUrl });
 
-        await client.Oauth.MetadataAsync();
-        await client.LookupAsync("1.1.1.1");
-        await client.Database.ListAsync();
-        var link = client.Oauth.AuthorizationUrl("id", "https://app.example/cb", client.Oauth.CreatePkce().Challenge);
+            await client.Oauth.MetadataAsync();
+            await client.LookupAsync("1.1.1.1");
+            await client.Database.ListAsync();
+            var challenge = client.Oauth.CreatePkce().Challenge;
+            var link = client.Oauth.AuthorizationUrl("id", "https://app.example/cb", challenge);
 
-        var api = baseUrl.TrimEnd('/');
-        Assert.Equal(
-            new[] { apex + "/.well-known/oauth-authorization-server", api + "/1.1.1.1", api + "/api/v2/database/list" },
-            seen.ToArray(),
-            StringComparer.OrdinalIgnoreCase);
-        Assert.StartsWith(apex + "/oauth/authorize?", link, StringComparison.OrdinalIgnoreCase);
+            var api = baseUrl.TrimEnd('/');
+            var expected = new[]
+            {
+                apex + "/.well-known/oauth-authorization-server",
+                api + "/1.1.1.1",
+                api + "/api/v2/database/list",
+            };
+            Assert.True(
+                expected.SequenceEqual(seen, StringComparer.OrdinalIgnoreCase),
+                $"{baseUrl}: asked {string.Join(", ", seen)}, expected {string.Join(", ", expected)}");
+            Assert.True(
+                link.StartsWith(apex + "/oauth/authorize?", StringComparison.OrdinalIgnoreCase),
+                $"{baseUrl}: signs in at {link}, expected {apex}/oauth/authorize?");
+        }
     }
 
     [Fact]
