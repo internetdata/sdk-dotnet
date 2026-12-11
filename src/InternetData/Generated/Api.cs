@@ -8035,7 +8035,7 @@ namespace InternetData
     {
 
         /// <summary>
-        /// The organization's domain.
+        /// The organization's domain, its main one where it has several.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("domain")]
         public string Domain { get; set; } = default!;
@@ -8047,7 +8047,7 @@ namespace InternetData
         public string RedirectsTo { get; set; } = default!;
 
         /// <summary>
-        /// How many ranges it holds.
+        /// How many ranges it holds, across every domain in `domains`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("total")]
         public int Total { get; set; } = default!;
@@ -8059,10 +8059,52 @@ namespace InternetData
         public int Ipv4 { get; set; } = default!;
 
         /// <summary>
+        /// Each of the organization's domains its ranges are listed under, with its own counts.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("domains")]
+        public System.Collections.Generic.IReadOnlyList<DomainIpRangesDomain>? Domains { get; set; } = default!;
+
+        /// <summary>
         /// The first 1000, IPv4 before IPv6, the largest first.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("ranges")]
         public System.Collections.Generic.IReadOnlyList<DomainIpRange> Ranges { get; set; } = new System.Collections.Generic.List<DomainIpRange>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// One of the organization's domains, with the ranges listed under it.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class DomainIpRangesDomain
+    {
+
+        /// <summary>
+        /// The domain.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("domain")]
+        public string Domain { get; set; } = default!;
+
+        /// <summary>
+        /// How many ranges are listed under it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public int Total { get; set; } = default!;
+
+        /// <summary>
+        /// IPv4 addresses across them.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("ipv4")]
+        public int Ipv4 { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -8096,6 +8138,12 @@ namespace InternetData
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("country")]
         public string Country { get; set; } = default!;
+
+        /// <summary>
+        /// The organization's domain the range is listed under.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("domain")]
+        public string? Domain { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

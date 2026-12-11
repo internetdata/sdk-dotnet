@@ -22,6 +22,7 @@ public class LookupAnswerTests
             .Replace("1.1.1.1", Ip, StringComparison.Ordinal),
         ["lookupAsn"] = Corpus.Case("lookup", "asn-paid-answer").GetProperty("body").GetRawText(),
         ["lookupDomain"] = Corpus.Case("lookup", "domain-paid-answer").GetProperty("body").GetRawText(),
+        ["lookupDomainGrouped"] = GroupedRanges(Corpus.Case("lookup", "domain-paid-answer").GetProperty("body").GetRawText()),
         ["myEntitlement"] = """{"org_id":"85bb51e4-2eb6-4a31-8e4d-02ba8b98fe61","apikey":{"id":"0ab424cc-7619-4dad-b027-afacdc2cedb0","expires":null,"allowed_cidrs":[]},"plan":{"key":"max","name":"Max","tier":"max"},"usage":{"requests":5,"quota":50,"hard_limit":null,"window_start":"2026-10-04T07:00:00Z","window_end":"2026-11-04T07:00:00Z"}}""",
     };
 
@@ -102,6 +103,8 @@ public class LookupAnswerTests
         Add("lookupDomain", "dns.ns.0", "host", "last_seen");
         Add("lookupDomain", "ip_ranges", "domain", "redirects_to", "total", "ipv4", "ranges");
         Add("lookupDomain", "ip_ranges.ranges.0", "range", "name", "country");
+        Add("lookupDomainGrouped", "ip_ranges.domains.0", "domain", "total", "ipv4");
+        Add("lookupDomainGrouped", "ip_ranges.domains.1", "domain", "total", "ipv4");
         Add("lookupDomain", "hosting.0", "ip", "asn");
         Add("lookupDomain", "hosting.0.asn", "asn", "name", "domain", "prefix", "country", "rpki_status");
         Add("lookupDomain", "reverse_ip", "ip", "total", "domains");
@@ -166,6 +169,8 @@ public class LookupAnswerTests
     [InlineData("lookupDomain", "dns.ns", "[null]")]
     [InlineData("lookupDomain", "disposable", """{"confidence":"high","providers":[null],"first_seen":"","last_seen":""}""")]
     [InlineData("lookupDomain", "hosting", "[null]")]
+    [InlineData("lookupDomain", "ip_ranges.ranges", "[null]")]
+    [InlineData("lookupDomainGrouped", "ip_ranges.domains", "[null]")]
     [InlineData("lookupDomain", "reverse_ip.domains", "[null]")]
     [InlineData("lookupDomain", "cohosted_domains.domains", "[null]")]
     [InlineData("lookupDomain", "reverse_ns.domains", "[null]")]
@@ -218,6 +223,53 @@ public class LookupAnswerTests
         using var client = Stub.Client(handler, new InternetDataClientOptions { Retries = 1, CacheEnabled = false });
 
         var failure = await Failure(client, call);
+
+        Assert.Equal(ErrorKind.ServerError, failure.Kind);
+        Assert.Equal(200, failure.StatusCode);
+        Assert.Equal(2, handler.Calls.Count);
+    }
+
+    // The organization's domains and a range's domain are refused as a bad `ranges` entry is: a list
+    // that is not one, a member of the wrong type, a null where a string or a number goes.
+    [Theory]
+    [InlineData("ip_ranges.ranges", "{}")]
+    [InlineData("ip_ranges.ranges.0.range", "5")]
+    [InlineData("ip_ranges.ranges.0.name", "null")]
+    [InlineData("ip_ranges.ranges.0.domain", "5")]
+    [InlineData("ip_ranges.ranges.0.domain", "[]")]
+    [InlineData("ip_ranges.ranges.1.domain", "{}")]
+    [InlineData("ip_ranges.domains", "\"example.com\"")]
+    [InlineData("ip_ranges.domains", "{}")]
+    [InlineData("ip_ranges.domains", "5")]
+    [InlineData("ip_ranges.domains.0", "null")]
+    [InlineData("ip_ranges.domains.0", "\"example.com\"")]
+    [InlineData("ip_ranges.domains.0", "[]")]
+    [InlineData("ip_ranges.domains.0.domain", "5")]
+    [InlineData("ip_ranges.domains.0.domain", "null")]
+    [InlineData("ip_ranges.domains.1.total", "\"1\"")]
+    [InlineData("ip_ranges.domains.1.total", "1.5")]
+    [InlineData("ip_ranges.domains.1.total", "null")]
+    [InlineData("ip_ranges.domains.1.ipv4", "\"256\"")]
+    [InlineData("ip_ranges.domains.1.ipv4", "1.5")]
+    [InlineData("ip_ranges.domains.1.ipv4", "null")]
+    public async Task AnIpRangesMemberOfTheWrongTypeIsARetriedServerError(string path, string value)
+    {
+        var body = JsonNode.Parse(Body("lookupDomainGrouped"))!;
+        var dot = path.LastIndexOf('.');
+        var holder = At(body, path[..dot]);
+        var step = path[(dot + 1)..];
+        if (int.TryParse(step, out var index))
+        {
+            holder.AsArray()[index] = JsonNode.Parse(value);
+        }
+        else
+        {
+            holder[step] = JsonNode.Parse(value);
+        }
+        var handler = new StubHandler(_ => StubHandler.Json(new Route(body.ToJsonString())));
+        using var client = Stub.Client(handler, new InternetDataClientOptions { Retries = 1, CacheEnabled = false });
+
+        var failure = await Failure(client, "lookupDomainGrouped");
 
         Assert.Equal(ErrorKind.ServerError, failure.Kind);
         Assert.Equal(200, failure.StatusCode);
@@ -301,6 +353,41 @@ public class LookupAnswerTests
         Assert.Equal(["example.net", "example.org"], answer.Redirects.Domains);
         Assert.Equal(3, answer.Backlinks!.Total);
         Assert.Equal(["docs.example", "news.example", "wiki.example"], answer.Backlinks.Domains);
+    }
+
+    // A group of domains under one organization: each domain's own counts, and the domain a range is
+    // listed under, where it names one.
+    [Fact]
+    public async Task APaidDomainAnswerReadsTheDomainsItsIpRangesAreListedUnder()
+    {
+        using var client = Stub.Client(StubHandler.Always(new Route(Bodies["lookupDomainGrouped"])));
+
+        var ranges = (await client.LookupDomainAsync("example.com")).IpRanges!;
+
+        Assert.Equal("example.com", ranges.Domain);
+        Assert.Equal(3, ranges.Total);
+        Assert.Equal(2, ranges.Domains!.Count);
+        Assert.Equal("example.com", ranges.Domains[0].Domain);
+        Assert.Equal(2, ranges.Domains[0].Total);
+        Assert.Equal(512, ranges.Domains[0].Ipv4);
+        Assert.Equal("example.net", ranges.Domains[1].Domain);
+        Assert.Equal(1, ranges.Domains[1].Total);
+        Assert.Equal(256, ranges.Domains[1].Ipv4);
+        Assert.Equal(["example.com", "example.net", null], ranges.Ranges.Select(range => range.Domain));
+        Assert.Equal("EXAMPLE-NET", ranges.Ranges[0].Name);
+    }
+
+    // An answer without them, as every answer is until the API serves them, reads them as absent.
+    [Fact]
+    public async Task APaidDomainAnswerWithoutTheDomainsReadsThemAbsent()
+    {
+        using var client = Stub.Client(StubHandler.Always(new Route(Bodies["lookupDomain"])));
+
+        var ranges = (await client.LookupDomainAsync("example.com")).IpRanges!;
+
+        Assert.Null(ranges.Domains);
+        Assert.All(ranges.Ranges, range => Assert.Null(range.Domain));
+        Assert.Equal("192.0.2.0/24", ranges.Ranges[0].Range);
     }
 
     // A paid address answer's reverse IP, and its deprecated twin the same object.
@@ -419,6 +506,25 @@ public class LookupAnswerTests
 
         Assert.Equal(ErrorKind.Network, failure.Kind);
         Assert.Equal(2, handler.Calls.Count);
+    }
+
+    // The corpus's paid domain answer as the API serves a group of one organization's domains: its
+    // ranges under two of them, and a third range listed under none.
+    private static string GroupedRanges(string body)
+    {
+        var answer = JsonNode.Parse(body)!;
+        var ranges = answer["ip_ranges"]!;
+        ranges["total"] = 3;
+        ranges["ipv4"] = 768;
+        ranges["domains"] = JsonNode.Parse("""[{"domain":"example.com","total":2,"ipv4":512},{"domain":"example.net","total":1,"ipv4":256}]""");
+        var first = ranges["ranges"]![0]!;
+        first["domain"] = "example.com";
+        ranges["ranges"] = JsonNode.Parse($$"""
+            [{{first.ToJsonString()}},
+             {"range":"198.51.100.0/24","name":"EXAMPLE-TWO","country":"US","domain":"example.net"},
+             {"range":"203.0.113.0/24","name":"EXAMPLE-THREE","country":"US"}]
+            """);
+        return answer.ToJsonString();
     }
 
     private static string Body(string call) => call switch

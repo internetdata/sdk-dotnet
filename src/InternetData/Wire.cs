@@ -501,6 +501,7 @@ internal partial class WireClient
         [typeof(DnsNsRecord)] = ["host", "last_seen"],
         [typeof(DnsCnameRecord)] = ["target", "last_seen"],
         [typeof(DomainIpRanges)] = ["domain", "redirects_to", "total", "ipv4", "ranges"],
+        [typeof(DomainIpRangesDomain)] = ["domain", "total", "ipv4"],
         [typeof(DomainIpRange)] = ["range", "name", "country"],
         [typeof(DomainHost)] = ["ip", "asn"],
         [typeof(DomainReverseIp)] = ["ip", "total", "domains"],
