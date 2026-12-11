@@ -2,6 +2,15 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.4.0 - 2026-12-11
+
+### Features
+
+- Read the domains an organization's IP ranges are listed under: ip_ranges.domains and a range's domain ([`e45fcb8`](https://github.com/internetdata/sdk-dotnet/commit/e45fcb8d926edec0717582add762f86781e3924f))
+- Middleware: AllowBots sends the User-Agent of 9 more named crawlers ([`94a4129`](https://github.com/internetdata/sdk-dotnet/commit/94a4129ca8ba8ba08520e10590dd9e8e38b37ca9))
+- Five more crawler terms, and five more OAuth host test vectors ([`b802cd8`](https://github.com/internetdata/sdk-dotnet/commit/b802cd861906b0883b17b5bf4bc42c085461131e))
+- Middleware: AllowBots sends the User-Agent of 5 more named crawlers ([`7e7796f`](https://github.com/internetdata/sdk-dotnet/commit/7e7796f0b82930168b526b4fb72bef528f0f846f))
+
 ## 4.3.1 - 2026-12-08
 
 ### Fixes
