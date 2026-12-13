@@ -381,7 +381,7 @@ public class LookupAnswerTests
     [Fact]
     public async Task APaidDomainAnswerWithoutTheDomainsReadsThemAbsent()
     {
-        using var client = Stub.Client(StubHandler.Always(new Route(Bodies["lookupDomain"])));
+        using var client = Stub.Client(StubHandler.Always(new Route(WithoutTheDomains(Bodies["lookupDomain"]))));
 
         var ranges = (await client.LookupDomainAsync("example.com")).IpRanges!;
 
@@ -524,6 +524,19 @@ public class LookupAnswerTests
              {"range":"198.51.100.0/24","name":"EXAMPLE-TWO","country":"US","domain":"example.net"},
              {"range":"203.0.113.0/24","name":"EXAMPLE-THREE","country":"US"}]
             """);
+        return answer.ToJsonString();
+    }
+
+    // A copy of the corpus's paid domain answer with `domains` and each range's `domain` deleted.
+    private static string WithoutTheDomains(string body)
+    {
+        var answer = JsonNode.Parse(body)!;
+        var ranges = answer["ip_ranges"]!.AsObject();
+        ranges.Remove("domains");
+        foreach (var range in ranges["ranges"]!.AsArray())
+        {
+            range!.AsObject().Remove("domain");
+        }
         return answer.ToJsonString();
     }
 
