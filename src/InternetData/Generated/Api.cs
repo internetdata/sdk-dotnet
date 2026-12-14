@@ -6036,8 +6036,9 @@ namespace InternetData
 
         /// <summary>
         /// How strongly the address is known to be an ISP proxy: `high` where a proxy service is
-        /// <br/>known to sell or run it, `medium` where it runs as a proxy server whose seller isn't
-        /// <br/>known, `low` where it shares a leased block with such addresses.
+        /// <br/>known to sell or run it, `medium` where it runs as a proxy server that no proxy service
+        /// <br/>is confirmed to sell (`provider`, where set, names the likely one), `low` where it
+        /// <br/>shares a leased block with such addresses.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
