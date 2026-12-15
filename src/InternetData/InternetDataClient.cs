@@ -402,7 +402,8 @@ public sealed class InternetDataClient : IDisposable
 
     /// <summary>
     /// Look up what InternetData knows about one autonomous system: its registration on every plan,
-    /// and on a paid one its Whois record and every prefix it announces.
+    /// and more on a paid plan, by what the plan includes: its Whois record, the prefixes it announces,
+    /// its rank, upstreams, peers and downstreams, and the domains it hosts.
     /// </summary>
     /// <remarks>
     /// Sent as given; an AS no database knows answers its number with empty values. Not cached, and
@@ -433,8 +434,9 @@ public sealed class InternetDataClient : IDisposable
 
     /// <summary>
     /// Look up what InternetData knows about one domain: on every plan whether it is registered and
-    /// which DNS record types it has, and on a paid one the records themselves, the organization's IP
-    /// ranges and whether it is a disposable email domain.
+    /// which DNS record types it has, and more on a paid plan, by what the plan includes: the records
+    /// themselves, the organization's IP ranges, whether it is a disposable email domain, the network
+    /// announcing each address and what its home page links to.
     /// </summary>
     /// <remarks>
     /// Sent as given, path-escaped; the API answers an internationalized name under its punycode

@@ -280,7 +280,7 @@ public sealed class Result
 
     /// <summary>
     /// When the lookup sent a user agent (<see cref="LookupOptions.UserAgent"/>,
-    /// <see cref="BatchOptions.UserAgents"/>), with every field: the agent it names, what kind of
+    /// <see cref="BatchOptions.UserAgents"/>), on a paid plan that includes it: the agent it names, what kind of
     /// client that is, and its <see cref="UserAgentVerdict.Verdict"/>. Null when none was sent, on
     /// a plan that does not serve it, and on a bogon, which is answered locally.
     /// </summary>

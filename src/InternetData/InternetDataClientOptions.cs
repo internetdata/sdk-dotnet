@@ -85,8 +85,8 @@ public sealed class LookupOptions
     /// <see cref="InternetDataClient.MyIpAsync(LookupOptions?, CancellationToken)"/>.
     /// </summary>
     /// <remarks>
-    /// With every field the answer then carries <see cref="Result.UserAgent"/>: the agent it names
-    /// and whether this address bears it out. The answer is cached on the address and the agent
+    /// On a paid plan that includes it the answer then carries <see cref="Result.UserAgent"/>: the agent
+    /// it names and whether this address bears it out. The answer is cached on the address and the agent
     /// together, apart from the address's plain answer and from another agent's. An empty agent is
     /// none, one longer than the API's 1024 characters is sent as it is, and a bogon is answered
     /// locally with no verdict. <see cref="InternetDataClient.MyEntitlementAsync(LookupOptions?, CancellationToken)"/>,

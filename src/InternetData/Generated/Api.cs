@@ -3122,11 +3122,11 @@ namespace InternetData
         /// <remarks>
         /// Answers what every database says about one IPv4 or IPv6 address. Which fields come back is
         /// <br/>decided by the presented key: on the free plan the fields in the address table's free column, on a
-        /// <br/>paid plan every field. The path also takes `AS15169` or a domain, as internetdata.io's pages do,
+        /// <br/>paid plan its field tier's. The path also takes `AS15169` or a domain, as internetdata.io's pages do,
         /// <br/>and then answers as `GET /asn/{asn}` or `GET /domain/{domain}` would.
         /// </remarks>
         /// <param name="ip">The IPv4 or IPv6 address to look up.</param>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With every field, on a paid plan, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From the scale tier, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
         /// <returns>What each database says about the address, as much as your plan shows.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<LookupResponse> LookupIpAsync(string ip, string? user_agent)
@@ -3141,11 +3141,11 @@ namespace InternetData
         /// <remarks>
         /// Answers what every database says about one IPv4 or IPv6 address. Which fields come back is
         /// <br/>decided by the presented key: on the free plan the fields in the address table's free column, on a
-        /// <br/>paid plan every field. The path also takes `AS15169` or a domain, as internetdata.io's pages do,
+        /// <br/>paid plan its field tier's. The path also takes `AS15169` or a domain, as internetdata.io's pages do,
         /// <br/>and then answers as `GET /asn/{asn}` or `GET /domain/{domain}` would.
         /// </remarks>
         /// <param name="ip">The IPv4 or IPv6 address to look up.</param>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With every field, on a paid plan, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From the scale tier, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
         /// <returns>What each database says about the address, as much as your plan shows.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<LookupResponse> LookupIpAsync(string ip, string? user_agent, System.Threading.CancellationToken cancellationToken)
@@ -3282,7 +3282,7 @@ namespace InternetData
         /// The address you are calling from, answered as `GET /{ip}` would answer it, and charged as
         /// <br/>that lookup is.
         /// </remarks>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With every field, on a paid plan, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From the scale tier, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
         /// <returns>The lookup of your own address.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<LookupResponse> LookupMyIpAsync(string? user_agent)
@@ -3298,7 +3298,7 @@ namespace InternetData
         /// The address you are calling from, answered as `GET /{ip}` would answer it, and charged as
         /// <br/>that lookup is.
         /// </remarks>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With every field, on a paid plan, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From the scale tier, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
         /// <returns>The lookup of your own address.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<LookupResponse> LookupMyIpAsync(string? user_agent, System.Threading.CancellationToken cancellationToken)
@@ -3419,11 +3419,11 @@ namespace InternetData
         /// ASN lookup
         /// </summary>
         /// <remarks>
-        /// Answers what InternetData knows about one autonomous system: its registration on every plan,
-        /// <br/>and on a paid one its ASN Whois record, every prefix it announces in global BGP, with RPKI status,
-        /// <br/>up to 20000 per address family, its rank, Tier 1 flag, upstreams, peers and downstreams from ASN
-        /// <br/>Extended, up to 20000 each (the counts beside them are always whole), and the domains it hosts. An AS no
-        /// <br/>database knows answers its number with empty values.
+        /// Answers what InternetData knows about one autonomous system: its registration on every plan; from the
+        /// <br/>starter tier its ASN Whois record and every prefix it announces in global BGP, with RPKI status, up to
+        /// <br/>20000 per address family; from the scale tier its rank, Tier 1 flag, upstreams, peers and downstreams
+        /// <br/>from ASN Extended, up to 20000 each (the counts beside them are always whole), and the domains it hosts.
+        /// <br/>An AS no database knows answers its number with empty values.
         /// </remarks>
         /// <param name="asn">The AS number, as `AS15169` in any case, or the bare number.</param>
         /// <returns>What each database says about the AS, as much as your plan shows.</returns>
@@ -3438,11 +3438,11 @@ namespace InternetData
         /// ASN lookup
         /// </summary>
         /// <remarks>
-        /// Answers what InternetData knows about one autonomous system: its registration on every plan,
-        /// <br/>and on a paid one its ASN Whois record, every prefix it announces in global BGP, with RPKI status,
-        /// <br/>up to 20000 per address family, its rank, Tier 1 flag, upstreams, peers and downstreams from ASN
-        /// <br/>Extended, up to 20000 each (the counts beside them are always whole), and the domains it hosts. An AS no
-        /// <br/>database knows answers its number with empty values.
+        /// Answers what InternetData knows about one autonomous system: its registration on every plan; from the
+        /// <br/>starter tier its ASN Whois record and every prefix it announces in global BGP, with RPKI status, up to
+        /// <br/>20000 per address family; from the scale tier its rank, Tier 1 flag, upstreams, peers and downstreams
+        /// <br/>from ASN Extended, up to 20000 each (the counts beside them are always whole), and the domains it hosts.
+        /// <br/>An AS no database knows answers its number with empty values.
         /// </remarks>
         /// <param name="asn">The AS number, as `AS15169` in any case, or the bare number.</param>
         /// <returns>What each database says about the AS, as much as your plan shows.</returns>
@@ -3573,12 +3573,13 @@ namespace InternetData
         /// Domain lookup
         /// </summary>
         /// <remarks>
-        /// Answers what InternetData knows about one domain from its latest snapshots: on every plan
-        /// <br/>whether it is registered and which DNS record types it has; on a paid one the records themselves, up to
-        /// <br/>100 a type, the network announcing each address, the other domains on its first IPv4 address, the
-        /// <br/>domains naming it their nameserver or mail server, the company IP Company names by it, the organization's
-        /// <br/>IP ranges, whether it is a disposable email domain, what its home page says of itself and links to, and the domains whose home page
-        /// <br/>redirects or links to it. An internationalized name is answered under its punycode spelling.
+        /// Answers what InternetData knows about one domain from its latest snapshots: on every plan whether it
+        /// <br/>is registered and which DNS record types it has; from the starter tier the records themselves, up to
+        /// <br/>100 a type, the organization's IP ranges and whether it is a disposable email domain; from the scale tier
+        /// <br/>the network announcing each address, the other domains on its first IPv4 address, the domains naming it
+        /// <br/>their nameserver or mail server, what its home page says of itself and links to, and the domains whose
+        /// <br/>home page redirects or links to it; on the max tier the company IP Company names by it. An
+        /// <br/>internationalized name is answered under its punycode spelling.
         /// </remarks>
         /// <param name="domain">The domain to look up.</param>
         /// <returns>What each database says about the domain, as much as your plan shows.</returns>
@@ -3593,12 +3594,13 @@ namespace InternetData
         /// Domain lookup
         /// </summary>
         /// <remarks>
-        /// Answers what InternetData knows about one domain from its latest snapshots: on every plan
-        /// <br/>whether it is registered and which DNS record types it has; on a paid one the records themselves, up to
-        /// <br/>100 a type, the network announcing each address, the other domains on its first IPv4 address, the
-        /// <br/>domains naming it their nameserver or mail server, the company IP Company names by it, the organization's
-        /// <br/>IP ranges, whether it is a disposable email domain, what its home page says of itself and links to, and the domains whose home page
-        /// <br/>redirects or links to it. An internationalized name is answered under its punycode spelling.
+        /// Answers what InternetData knows about one domain from its latest snapshots: on every plan whether it
+        /// <br/>is registered and which DNS record types it has; from the starter tier the records themselves, up to
+        /// <br/>100 a type, the organization's IP ranges and whether it is a disposable email domain; from the scale tier
+        /// <br/>the network announcing each address, the other domains on its first IPv4 address, the domains naming it
+        /// <br/>their nameserver or mail server, what its home page says of itself and links to, and the domains whose
+        /// <br/>home page redirects or links to it; on the max tier the company IP Company names by it. An
+        /// <br/>internationalized name is answered under its punycode spelling.
         /// </remarks>
         /// <param name="domain">The domain to look up.</param>
         /// <returns>What each database says about the domain, as much as your plan shows.</returns>
@@ -5880,7 +5882,7 @@ namespace InternetData
         public HostedDomains? HostedDomains { get; set; } = default!;
 
         /// <summary>
-        /// When the request sent `user_agent`, with every field, the agent it names and whether this address bears it out. Absent otherwise.
+        /// When the request sent `user_agent`, from the scale tier, the agent it names and whether this address bears it out. Absent otherwise.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("user_agent")]
         public UserAgentVerdict? UserAgent { get; set; } = default!;
@@ -8387,8 +8389,8 @@ namespace InternetData
         /// <summary>
         /// The plan the organization is on, as an identifier that is never
         /// <br/>renamed or reused: `free` for the free plan, or a paid plan's key.
-        /// <br/>Compare against it and show `name`. The Data plan is a key
-        /// <br/>per quota (`data_1`, `data_2` and on), each named Data.
+        /// <br/>Compare against it and show `name`. A paid plan is a key per
+        /// <br/>quota, every quota's key carrying its plan's `name`.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("key")]
