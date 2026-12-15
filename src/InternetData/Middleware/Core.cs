@@ -99,8 +99,9 @@ public class MiddlewareOptions<TRequest>
     /// other agent, or none, is not sent, since its verdict could only be <c>Not_bot</c>. One
     /// address is looked up with at most <see cref="CrawlerAgents.MaxAgentsPerAddress"/> crawler
     /// agents an hour: past those its lookup sends none, and a request passes as a crawler only
-    /// where the answer's <c>Bot.Verified</c> is true. Only the Data plan is answered a verdict, so on
-    /// another plan nothing is let through and <see cref="OnMissingField"/> says so once. A condition naming <c>user_agent</c>
+    /// where the answer's <c>Bot.Verified</c> is true. The verdict needs a paid plan that includes it: a
+    /// key on any other plan is never answered one, so nothing is let through and
+    /// <see cref="OnMissingField"/> says so once. A condition naming <c>user_agent</c>
     /// (<c>{ "user_agent": { "verdict": "spoofed" } }</c>) can match only with this on.
     /// </remarks>
     public bool AllowBots { get; set; }
@@ -228,7 +229,7 @@ public sealed class Core<TRequest>
         if (agent is not null && !result.IsBogon && result.UserAgent is null)
         {
             Report("AllowBots sent the request's user agent, and the answer carries no user_agent "
-                + "verdict, so no crawler is let through: only the Data plan is answered one.");
+                + "verdict, so no crawler is let through: only a paid plan that includes it is answered one.");
         }
         // Past the bound no agent was sent, so the operator's own word for the address is the claim.
         var verified = crawler && (agent is null

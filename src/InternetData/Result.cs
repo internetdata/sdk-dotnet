@@ -146,7 +146,7 @@ public sealed class Result
     /// </remarks>
     public bool IsBogon => raw.IsBogon;
 
-    /// <summary>Whether the address is in VPN IP: a VPN service's server. Data plan only.</summary>
+    /// <summary>Whether the address is in VPN IP: a VPN service's server. On a paid plan that includes it.</summary>
     public bool? IsVpn => raw.IsVpn;
 
     /// <summary>Whether the address is in Tor IP: a Tor exit. On every answer.</summary>
@@ -158,36 +158,45 @@ public sealed class Result
     /// </summary>
     public bool IsRelay => raw.IsRelay;
 
-    /// <summary>Whether the address is in Residential Proxy IP's 90-day window. Data plan only.</summary>
+    /// <summary>
+    /// Whether the address is in Residential Proxy IP's 90-day window. On a paid plan that includes it.
+    /// </summary>
     public bool? IsResproxy => raw.IsResproxy;
 
-    /// <summary>Whether the address is in Datacenter Proxy IP's 90-day window. Data plan only.</summary>
+    /// <summary>
+    /// Whether the address is in Datacenter Proxy IP's 90-day window. On a paid plan that includes it.
+    /// </summary>
     public bool? IsDcproxy => raw.IsDcproxy;
 
-    /// <summary>Whether the address is in Mobile Proxy IP's 90-day window. Data plan only.</summary>
+    /// <summary>Whether the address is in Mobile Proxy IP's 90-day window. On a paid plan that includes it.</summary>
     public bool? IsMobproxy => raw.IsMobproxy;
 
     /// <summary>
     /// Whether the address is in ISP Proxy IP's 90-day window: a proxy server in a datacenter, on address
-    /// space an internet service provider registers or announces. Data plan only.
+    /// space an internet service provider registers or announces. On a paid plan that includes it.
     /// </summary>
     public bool? IsIspproxy => raw.IsIspproxy;
 
     /// <summary>
     /// Whether the address is in Public Proxy IP's 90-day window: a public proxy listens on it, or its
-    /// traffic left from it. Data plan only.
+    /// traffic left from it. On a paid plan that includes it.
     /// </summary>
     public bool? IsPubproxy => raw.IsPubproxy;
 
-    /// <summary>Whether the address is in Hosting IP: a hosting or cloud network. Data plan only.</summary>
+    /// <summary>
+    /// Whether the address is in Hosting IP: a hosting or cloud network. On a paid plan that includes it.
+    /// </summary>
     public bool? IsHosting => raw.IsHosting;
 
-    /// <summary>Whether the address is in CDN IP: a content delivery network. Data plan only.</summary>
+    /// <summary>
+    /// Whether the address is in CDN IP: a content delivery network. On a paid plan that includes it.
+    /// </summary>
     public bool? IsCdn => raw.IsCdn;
 
     /// <summary>
     /// Whether the address is in Bot IP: an automated client's, such as a search engine's or an AI
-    /// company's crawler, an uptime monitor, an internet scanner or a webhook sender. Data plan only.
+    /// company's crawler, an uptime monitor, an internet scanner or a webhook sender. On a paid plan
+    /// that includes it.
     /// </summary>
     public bool? IsBot => raw.IsBot;
 
@@ -195,42 +204,44 @@ public sealed class Result
     public bool IsAnycast => raw.IsAnycast;
 
     /// <summary>
-    /// Whether the address is in Carrier IP: a mobile carrier's address space. Data plan only.
+    /// Whether the address is in Carrier IP: a mobile carrier's address space. On a paid plan that includes it.
     /// </summary>
     public bool? IsCarrier => raw.IsCarrier;
 
     /// <summary>
-    /// Whether the address is in Satellite IP: a satellite operator's address space. Data plan only.
+    /// Whether the address is in Satellite IP: a satellite operator's address space. On a paid plan that includes it.
     /// </summary>
     public bool? IsSatellite => raw.IsSatellite;
 
     /// <summary>
-    /// Whether the address is in SSH IP: an SSH server answered on it. Data plan only.
+    /// Whether the address is in SSH IP: an SSH server answered on it. On a paid plan that includes it.
     /// </summary>
     public bool? IsSsh => raw.IsSsh;
 
     /// <summary>
-    /// Whether the address is in SMTP IP: a mail server answered on it. Data plan only.
+    /// Whether the address is in SMTP IP: a mail server answered on it. On a paid plan that includes it.
     /// </summary>
     public bool? IsSmtp => raw.IsSmtp;
 
     /// <summary>
-    /// Whether the address is in Web IP: a web server answered on it on port 80 or 443. Data plan only.
+    /// Whether the address is in Web IP: a web server answered on it on port 80 or 443. On a paid plan that
+    /// includes it.
     /// </summary>
     public bool? IsWeb => raw.IsWeb;
 
     /// <summary>
-    /// Whether the address is in DNS Resolver IP: an open DNS resolver answered on it. Data plan only.
+    /// Whether the address is in DNS Resolver IP: an open DNS resolver answered on it. On a paid plan
+    /// that includes it.
     /// </summary>
     public bool? IsDnsResolver => raw.IsDnsResolver;
 
     /// <summary>
     /// Whether the address is in BitTorrent IP: a BitTorrent client was seen on it in the last 90
-    /// days. Data plan only.
+    /// days. On a paid plan that includes it.
     /// </summary>
     public bool? IsBittorrent => raw.IsBittorrent;
 
-    /// <summary>VPN IP's row. Empty when <see cref="IsVpn"/> is false. Data plan only.</summary>
+    /// <summary>VPN IP's row. Empty when <see cref="IsVpn"/> is false. On a paid plan that includes it.</summary>
     public ClassDetail? Vpn => raw.Vpn;
 
     /// <summary>Tor IP's row. Empty when <see cref="IsTor"/> is false. On every answer.</summary>
@@ -239,43 +250,61 @@ public sealed class Result
     /// <summary>Relay IP's row. Empty when <see cref="IsRelay"/> is false. On every answer.</summary>
     public ClassDetail Relay => raw.Relay;
 
-    /// <summary>Detail behind <see cref="IsResproxy"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>
+    /// Detail behind <see cref="IsResproxy"/>. Empty when it is false. On a paid plan that includes it.
+    /// </summary>
     public ProxyDetail? Resproxy => raw.Resproxy;
 
-    /// <summary>Detail behind <see cref="IsDcproxy"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>
+    /// Detail behind <see cref="IsDcproxy"/>. Empty when it is false. On a paid plan that includes it.
+    /// </summary>
     public ProxyDetail? Dcproxy => raw.Dcproxy;
 
-    /// <summary>Detail behind <see cref="IsMobproxy"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>
+    /// Detail behind <see cref="IsMobproxy"/>. Empty when it is false. On a paid plan that includes it.
+    /// </summary>
     public ProxyDetail? Mobproxy => raw.Mobproxy;
 
-    /// <summary>Detail behind <see cref="IsIspproxy"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>
+    /// Detail behind <see cref="IsIspproxy"/>. Empty when it is false. On a paid plan that includes it.
+    /// </summary>
     public IspproxyDetail? Ispproxy => raw.Ispproxy;
 
-    /// <summary>Detail behind <see cref="IsPubproxy"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>
+    /// Detail behind <see cref="IsPubproxy"/>. Empty when it is false. On a paid plan that includes it.
+    /// </summary>
     public PubproxyDetail? Pubproxy => raw.Pubproxy;
 
-    /// <summary>Detail behind <see cref="IsHosting"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>
+    /// Detail behind <see cref="IsHosting"/>. Empty when it is false. On a paid plan that includes it.
+    /// </summary>
     public ClassDetail? Hosting => raw.Hosting;
 
-    /// <summary>Detail behind <see cref="IsCdn"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>Detail behind <see cref="IsCdn"/>. Empty when it is false. On a paid plan that includes it.</summary>
     public ClassDetail? Cdn => raw.Cdn;
 
     /// <summary>
     /// Whose bot uses the address, what it does and whether its operator vouches for the address.
-    /// Empty when <see cref="IsBot"/> is false. Data plan only.
+    /// Empty when <see cref="IsBot"/> is false. On a paid plan that includes it.
     /// </summary>
     public BotDetail? Bot => raw.Bot;
 
-    /// <summary>Detail behind <see cref="IsCarrier"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>
+    /// Detail behind <see cref="IsCarrier"/>. Empty when it is false. On a paid plan that includes it.
+    /// </summary>
     public CarrierDetail? Carrier => raw.Carrier;
 
-    /// <summary>Detail behind <see cref="IsSatellite"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>
+    /// Detail behind <see cref="IsSatellite"/>. Empty when it is false. On a paid plan that includes it.
+    /// </summary>
     public SatelliteDetail? Satellite => raw.Satellite;
 
-    /// <summary>Detail behind <see cref="IsSsh"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>Detail behind <see cref="IsSsh"/>. Empty when it is false. On a paid plan that includes it.</summary>
     public SshDetail? Ssh => raw.Ssh;
 
-    /// <summary>Detail behind <see cref="IsSmtp"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>
+    /// Detail behind <see cref="IsSmtp"/>. Empty when it is false. On a paid plan that includes it.
+    /// </summary>
     public SmtpDetail? Smtp => raw.Smtp;
 
     /// <summary>
@@ -287,14 +316,19 @@ public sealed class Result
     public UserAgentVerdict? UserAgent => raw.UserAgent;
 
     /// <summary>
-    /// A row per port that answered, lowest first. Empty when <see cref="IsWeb"/> is false. Data plan only.
+    /// A row per port that answered, lowest first. Empty when <see cref="IsWeb"/> is false. On a paid plan that
+    /// includes it.
     /// </summary>
     public IReadOnlyList<WebDetail>? Web => raw.Web;
 
-    /// <summary>Detail behind <see cref="IsDnsResolver"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>
+    /// Detail behind <see cref="IsDnsResolver"/>. Empty when it is false. On a paid plan that includes it.
+    /// </summary>
     public DnsResolverDetail? DnsResolver => raw.DnsResolver;
 
-    /// <summary>Detail behind <see cref="IsBittorrent"/>. Empty when it is false. Data plan only.</summary>
+    /// <summary>
+    /// Detail behind <see cref="IsBittorrent"/>. Empty when it is false. On a paid plan that includes it.
+    /// </summary>
     public BitTorrentDetail? Bittorrent => raw.Bittorrent;
 
     /// <summary>
@@ -310,7 +344,7 @@ public sealed class Result
     public Asn Asn => raw.Asn;
 
     /// <summary>
-    /// The organization the address belongs to, on the Data plan. Null on
+    /// The organization the address belongs to, on a paid plan that includes it. Null on
     /// an answer without it.
     /// </summary>
     public Company? Company => raw.Company;
@@ -322,18 +356,21 @@ public sealed class Result
     public string Hostname => raw.Hostname;
 
     /// <summary>
-    /// Where to report abuse from the address, on the Data plan. Null on
+    /// Where to report abuse from the address, on a paid plan that includes it. Null on
     /// an answer without it.
     /// </summary>
     public AbuseContact? Abuse => raw.Abuse;
 
-    /// <summary>The registry's record for the range. Data plan only.</summary>
+    /// <summary>The registry's record for the range. On a paid plan that includes it.</summary>
     public Whois? Whois => raw.Whois;
 
-    /// <summary>The RWhois record for the range. Data plan only.</summary>
+    /// <summary>The RWhois record for the range. On a paid plan that includes it.</summary>
     public Rwhois? Rwhois => raw.Rwhois;
 
-    /// <summary>How many registered domains resolve to the address, and the 10 most popular. Data plan only.</summary>
+    /// <summary>
+    /// How many registered domains resolve to the address, and the 10 most popular. On a paid plan
+    /// that includes it.
+    /// </summary>
     public ReverseIp? ReverseIp => raw.ReverseIp;
 
     /// <summary>

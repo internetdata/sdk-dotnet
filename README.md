@@ -17,7 +17,7 @@ Targets .NET 8 and newer.
 
 ## Usage
 
-**Start with a free API key**, no card needed: create one in the [console](https://app.internetdata.io) and pass it in. A free key answers the basics on its organization's quota: the Tor, relay and anycast flags, the hostname, `location` to the country and `asn` without its `type`, an AS's registry row, and a domain's registration and record-type flags. Past the quota, each lookup raises `QuotaExceeded` until the quota resets. The Data plan answers every field, the company and its abuse contact, the VPN and proxy flags, the city, WHOIS, the services and a domain's records among them, at the volume you need ([pricing](https://internetdata.io/pricing)).
+**Start with a free API key**, no card needed: create one in the [console](https://app.internetdata.io) and pass it in. A free key answers the basics on its organization's quota: the Tor, relay and anycast flags, the hostname, `location` to the country and `asn` without its `type`, an AS's registry row, and a domain's registration and record-type flags. Past the quota, each lookup raises `QuotaExceeded` until the quota resets. A paid plan answers more, the company and its abuse contact, the VPN and proxy flags, the city, WHOIS, the services and a domain's records among them, at the volume you need ([pricing](https://internetdata.io/pricing)).
 
 ```csharp
 using InternetData;
@@ -30,19 +30,19 @@ Console.WriteLine(result.Location.Country);   // US
 Console.WriteLine(result.Asn.Name);           // Google LLC
 ```
 
-### Every field
+### A paid plan's fields
 
-The Data plan answers every field: the VPN, proxy, hosting and CDN flags, the row behind each flag, the address's company and its abuse contact, the city and coordinates, the Whois and RWhois records and how many domains an address hosts, and `user_agent`, when you send the user agent of the request you are deciding on (below).
+A paid plan answers more: the VPN, proxy, hosting and CDN flags, the row behind each flag, the address's company and its abuse contact, the city and coordinates, the Whois and RWhois records and how many domains an address hosts, and `user_agent`, when you send the user agent of the request you are deciding on (below), each on a plan that includes it. A member a plan does not include is absent (`null`), never `false`.
 
 ```csharp
 var result = await client.LookupAsync("146.70.116.130");
-Console.WriteLine(result.IsVpn);              // True, on the Data plan
-Console.WriteLine(result.Vpn?.Provider);      // mullvad, on the Data plan
-Console.WriteLine(result.Location.City);      // Vienna, on the Data plan
-Console.WriteLine(result.Bot?.ProviderName);  // Google, for a crawler's address, on the Data plan
+Console.WriteLine(result.IsVpn);              // True, on a paid plan
+Console.WriteLine(result.Vpn?.Provider);      // mullvad, on a paid plan
+Console.WriteLine(result.Location.City);      // Vienna, on a paid plan
+Console.WriteLine(result.Bot?.ProviderName);  // Google, for a crawler's address, on a paid plan that includes it
 ```
 
-`IsIspproxy` and `Ispproxy` (`is_ispproxy` and `ispproxy` on the wire) are Data plan members too: an ISP proxy, a proxy server in a datacenter on address space an internet service provider registers or announces, so you can treat it apart from a datacenter proxy.
+`IsIspproxy` and `Ispproxy` (`is_ispproxy` and `ispproxy` on the wire) are a paid plan's members too, where the plan includes them: an ISP proxy, a proxy server in a datacenter on address space an internet service provider registers or announces, so you can treat it apart from a datacenter proxy.
 
 ### When the quota is spent
 
@@ -67,11 +67,11 @@ An answer that carries `CapReached` true (none does today) raises a `CappedAnswe
 ```csharp
 var asn = await client.LookupAsnAsync(15169);
 Console.WriteLine(asn.Name);           // Google LLC
-Console.WriteLine(asn.Prefixes?.Count); // every prefix it announces, on the Data plan
+Console.WriteLine(asn.Prefixes?.Count); // every prefix it announces, on a paid plan
 
 var domain = await client.LookupDomainAsync("example.com");
 Console.WriteLine(domain.IsRegistered); // True
-Console.WriteLine(domain.Dns?.Mx.Count); // its MX records, on the Data plan
+Console.WriteLine(domain.Dns?.Mx.Count); // its MX records, on a paid plan
 ```
 
 Neither is cached or batched, and both take the same per-call `LookupOptions` as `LookupAsync`, which takes an IP address alone: it refuses an AS or a domain as a `BadRequest` before sending anything.
@@ -87,7 +87,7 @@ Same answer `LookupAsync` would give for that address, and the same cost against
 
 ### A visitor's user agent
 
-Pass the `User-Agent` of the request you are deciding on, and on the Data plan the answer says whether this address bears it out: a crawler claiming to be Googlebot from an address Google does not vouch for comes back `Spoofed`.
+Pass the `User-Agent` of the request you are deciding on, and on a paid plan that includes it the answer says whether this address bears it out: a crawler claiming to be Googlebot from an address Google does not vouch for comes back `Spoofed`.
 
 ```csharp
 var result = await client.LookupAsync(visitorIp, new LookupOptions { UserAgent = visitorUserAgent });
