@@ -11,7 +11,7 @@ namespace InternetData;
 /// same holds inside the shared objects: <c>Location.City</c> is null on a plan without it.</para>
 /// <para>A detail object that is present but empty (Web IP's empty list) means the flag above it is
 /// false. A populated one always carries every one of its keys.</para>
-/// <para>That holds for the bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent
+/// <para>That holds for the bot, carrier, satellite, SSH, SMTP, web, DNS resolver, BitTorrent and place
 /// flags, the AS's <see cref="InternetData.Asn.Type"/>, <see cref="Company"/> and <see cref="Abuse"/>
 /// too: an answer without them reads <c>null</c>, never <c>false</c>, an empty string or an empty
 /// object.</para>
@@ -63,6 +63,7 @@ public sealed class Result
             IsWeb = false,
             IsDnsResolver = false,
             IsBittorrent = false,
+            IsPlace = false,
             Vpn = new ClassDetail(),
             Tor = new ClassDetail(),
             Relay = new ClassDetail(),
@@ -81,6 +82,7 @@ public sealed class Result
             Web = Array.Empty<WebDetail>(),
             DnsResolver = new DnsResolverDetail(),
             Bittorrent = new BitTorrentDetail(),
+            Place = new PlaceDetail(),
             Location = new Location
             {
                 Continent = "",
@@ -241,6 +243,12 @@ public sealed class Result
     /// </summary>
     public bool? IsBittorrent => raw.IsBittorrent;
 
+    /// <summary>
+    /// Whether the address is in IP Place: its range serves a place, such as an airport, a hotel or a
+    /// campus. On a paid plan that includes it.
+    /// </summary>
+    public bool? IsPlace => raw.IsPlace;
+
     /// <summary>VPN IP's row. Empty when <see cref="IsVpn"/> is false. On a paid plan that includes it.</summary>
     public ClassDetail? Vpn => raw.Vpn;
 
@@ -330,6 +338,14 @@ public sealed class Result
     /// Detail behind <see cref="IsBittorrent"/>. Empty when it is false. On a paid plan that includes it.
     /// </summary>
     public BitTorrentDetail? Bittorrent => raw.Bittorrent;
+
+    /// <summary>
+    /// The place the range serves: its kind, name, brand, city, country, IATA code and confidence, and
+    /// its own <see cref="PlaceDetail.Latitude"/> and <see cref="PlaceDetail.Longitude"/>, which are
+    /// null where they are not known. Empty when <see cref="IsPlace"/> is false. On a paid plan that
+    /// includes it.
+    /// </summary>
+    public PlaceDetail? Place => raw.Place;
 
     /// <summary>
     /// Where the address is, on every answer: the country and its currency on every plan, and the

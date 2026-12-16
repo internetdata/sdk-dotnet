@@ -44,6 +44,15 @@ Console.WriteLine(result.Bot?.ProviderName);  // Google, for a crawler's address
 
 `IsIspproxy` and `Ispproxy` (`is_ispproxy` and `ispproxy` on the wire) are a paid plan's members too, where the plan includes them: an ISP proxy, a proxy server in a datacenter on address space an internet service provider registers or announces, so you can treat it apart from a datacenter proxy.
 
+`IsPlace` (`is_place`) says on a paid plan whether the address's range serves a place, such as an airport, a hotel or a campus, and `Place` (`place`) names it on a paid plan that includes it: `Category`, `Name`, `Brand`, `City`, `Country`, `Iata` and `Confidence`, and the place's own `Latitude` and `Longitude`, which are `null` where the API does not know them, never `0`.
+
+```csharp
+var result = await client.LookupAsync("37.218.227.5");
+Console.WriteLine(result.IsPlace);            // True, on a paid plan
+Console.WriteLine(result.Place?.Name);        // the place's name, on a paid plan that includes it
+Console.WriteLine(result.Place?.Latitude);    // a double, or null where the place's point is not known
+```
+
 ### When the quota is spent
 
 The API answers a spent quota with a `429`, raised as an `InternetDataException` whose `Kind` is `QuotaExceeded`. It carries no `Retry-After`, since the quota lasts until it resets, so it is never retried. A paid key whose organization's overage cap is reached gets the same refusal.
@@ -388,13 +397,15 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Absent is not false
 
-The basics leave out the VPN, proxy, hosting, CDN, bot, carrier, satellite, SSH, SMTP, web, DNS resolver and BitTorrent flags, the city and coordinates, the AS's type, and the address's company and its abuse contact. Those members are `null` on an answer without them, which means "not in your plan" rather than "checked, and no": never `false`, an empty string or an empty object. `CapReached` is `false` on every answer: a key past its organization's quota, or a paid key's overage cap, is refused with a `429` rather than answered, and the member stays for the clients that read it (above).
+The basics leave out the VPN, proxy, hosting, CDN, bot, carrier, satellite, SSH, SMTP, web, DNS resolver, BitTorrent and place flags, the city and coordinates, the AS's type, and the address's company and its abuse contact. Those members are `null` on an answer without them, which means "not in your plan" rather than "checked, and no": never `false`, an empty string or an empty object. `CapReached` is `false` on every answer: a key past its organization's quota, or a paid key's overage cap, is refused with a `429` rather than answered, and the member stays for the clients that read it (above).
 
 ```csharp
 result.IsHosting ?? false     // when you only want the flag
 result.IsHosting is null      // in the basics: not in your plan
 result.IsBot is null          // in the basics: not in your plan, whatever the address
 result.Bot is null            // in the basics: not in your plan
+result.IsPlace is null        // in the basics: not in your plan
+result.Place is null          // in the basics: not in your plan
 result.Location.City is null  // in the basics: not in your plan
 result.Asn.Type is null       // in the basics: not in your plan
 result.Company is null        // in the basics: not in your plan
