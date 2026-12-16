@@ -2,6 +2,23 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.5.0 - 2026-12-16
+
+### Features
+
+- Read whether an address is in IP Place: IsPlace and Place ([`7b72bdc`](https://github.com/internetdata/sdk-dotnet/commit/7b72bdcf4c24cad83d5fbeb53506efef5f048bc8))
+
+### Fixes
+
+- Word a capped answer as the organization's quota being used up ([`304c792`](https://github.com/internetdata/sdk-dotnet/commit/304c7926013672daa4e13cf8612f4fcd8607d196))
+- Middleware: AllowBots sends the User-Agent of 2 more named crawlers ([`5060afe`](https://github.com/internetdata/sdk-dotnet/commit/5060afee746c82700ce01df7d061912a26439a9e))
+- Middleware: AllowBots sends the User-Agent of 5 more named crawlers ([`0f6b155`](https://github.com/internetdata/sdk-dotnet/commit/0f6b1550cd3fcc25681d34e264117e4efc3c9628))
+- Middleware: AllowBots sends the User-Agent of 4 more named crawlers ([`52d4207`](https://github.com/internetdata/sdk-dotnet/commit/52d42078e40f10aa16a0f4df9e189cff44df196a))
+- Middleware: AllowBots sends the User-Agent of 7 more named crawlers ([`9d787da`](https://github.com/internetdata/sdk-dotnet/commit/9d787da5bc9f96b4b1f12bedf131a8917d74708c))
+- Spec 2026.12.14.2: what a paid plan answers, with no plan named ([`49dd0e7`](https://github.com/internetdata/sdk-dotnet/commit/49dd0e7cbe4f2f18e1bf9be369b6dbb3ce4332c6))
+- Spec 2026.12.14: an ISP proxy's medium confidence, reworded ([`0f515dc`](https://github.com/internetdata/sdk-dotnet/commit/0f515dcae4fd9c0bf0d2cb3569a0a97524335469))
+- Spec 2026.12.12.2: two response examples follow what the API answers ([`7737a39`](https://github.com/internetdata/sdk-dotnet/commit/7737a3985ab0c5e21005af75039897c33ce3847c))
+
 ## 4.4.0 - 2026-12-11
 
 ### Features
