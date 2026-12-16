@@ -5740,6 +5740,12 @@ namespace InternetData
         public bool? IsBittorrent { get; set; } = default!;
 
         /// <summary>
+        /// In IP Place: the address's range serves a place, such as an airport, a hotel or a campus. On a paid plan.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("is_place")]
+        public bool? IsPlace { get; set; } = default!;
+
+        /// <summary>
         /// VPN IP's row, `{}` when `is_vpn` is false. On a paid plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("vpn")]
@@ -5846,6 +5852,12 @@ namespace InternetData
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("bittorrent")]
         public BitTorrentDetail? Bittorrent { get; set; } = default!;
+
+        /// <summary>
+        /// IP Place's row, `{}` when `is_place` is false. From the scale tier.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("place")]
+        public PlaceDetail? Place { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("location")]
         public Location Location { get; set; } = new Location();
@@ -6201,6 +6213,75 @@ namespace InternetData
 
         /// <summary>
         /// `high`, `medium` or `low`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("confidence")]
+        public string? Confidence { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PlaceDetail
+    {
+
+        /// <summary>
+        /// The kind of place the range serves, such as `airport`, `hotel`, `stadium` or `university`: one of IP Place's categories, which grow over time.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("category")]
+        public string? Category { get; set; } = default!;
+
+        /// <summary>
+        /// The place's name, empty where it is not known or the place moves.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string? Name { get; set; } = default!;
+
+        /// <summary>
+        /// The brand or chain the place belongs to, empty where none is known.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("brand")]
+        public string? Brand { get; set; } = default!;
+
+        /// <summary>
+        /// The place's own latitude, `null` where it is not known. On the max tier.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("latitude")]
+        public double? Latitude { get; set; } = default!;
+
+        /// <summary>
+        /// The place's own longitude, `null` where it is not known. On the max tier.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("longitude")]
+        public double? Longitude { get; set; } = default!;
+
+        /// <summary>
+        /// The place's city, or the range's where the place's is not known; empty for a place that moves.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("city")]
+        public string? City { get; set; } = default!;
+
+        /// <summary>
+        /// ISO 3166 country code of the place, or of the range where the place's is not known.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("country")]
+        public string? Country { get; set; } = default!;
+
+        /// <summary>
+        /// An airport's three-letter IATA code, empty for any other place.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("iata")]
+        public string? Iata { get; set; } = default!;
+
+        /// <summary>
+        /// `high` where the range serves the place named, `medium` where it may serve any of an operator's sites.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
         public string? Confidence { get; set; } = default!;
@@ -8224,7 +8305,7 @@ namespace InternetData
         public System.Collections.Generic.IReadOnlyList<string>? Domains { get; set; } = default!;
 
         /// <summary>
-        /// Each address's `User-Agent`, keyed by the string it is sent as in `ips`. With every field, that address's answer then carries `user_agent`, as a single lookup's does. Never kept.
+        /// Each address's `User-Agent`, keyed by the string it is sent as in `ips`. From the scale tier, that address's answer then carries `user_agent`, as a single lookup's does. Never kept.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("user_agents")]
         public System.Collections.Generic.IDictionary<string, string>? UserAgents { get; set; } = default!;
