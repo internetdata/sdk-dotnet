@@ -88,7 +88,7 @@ public class InternetDataException : Exception
 public sealed class CappedAnswerException<TAnswer> : InternetDataException
 {
     /// <summary>The words every capped answer raises with.</summary>
-    internal const string Words = "this organization's lookups with every field are used up; this answer has the basics";
+    internal const string Words = "this organization's quota is used up; this answer has the basics";
 
     internal CappedAnswerException(TAnswer result)
         : base(ErrorKind.QuotaExceeded, Words, 200)

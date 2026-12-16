@@ -59,7 +59,7 @@ public class CappedAnswerTests
         var error = await Assert.ThrowsAsync<CappedAnswerException<Result>>(() => client.LookupAsync(Ip));
 
         Assert.Equal(
-            "this organization's lookups with every field are used up; this answer has the basics",
+            "this organization's quota is used up; this answer has the basics",
             error.Message);
         Assert.Equal("AT", error.Result.Location.Country);
         Assert.Null(error.Result.IsVpn);
