@@ -210,13 +210,8 @@ public class ConformanceTests
             Assert.Equal("[]", Corpus.AsWire(Corpus.Member(result, list.GetString()!)));
         }
         Corpus.AssertAnswer(shape.GetProperty("answer"), result, "the bogon answer");
-        // Nothing beyond the corpus's answer, the flags and details it names and the address: no member
-        // it leaves out is invented.
+        // Nothing beyond the corpus's answer and the address: no member it leaves out is invented.
         var named = shape.GetProperty("answer").EnumerateObject().Select(m => m.Name).Append("ip").ToHashSet();
-        foreach (var list in new[] { "flagsFalse", "emptyObjects", "emptyLists" })
-        {
-            named.UnionWith(Strings(shape, list));
-        }
         foreach (var property in typeof(LookupResponse).GetProperties())
         {
             var wire = property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name;
