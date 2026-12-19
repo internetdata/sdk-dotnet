@@ -116,15 +116,13 @@ PROPERTY = re.compile(
     r"\s*public\s+[^\n]*?\s)(?P<name>[A-Za-z_][A-Za-z0-9_]*)(?=\s*\{ get; set; \})"
 )
 
-# An AS number is 32 bits UNSIGNED, and the spec types every one as a bare `integer`, which NSwag
-# writes as a 32-bit int: GET /asn/4200000000 answers `"asn": 4200000000`, a private AS (measured on
-# prod 2026-11-13), which an int cannot hold, so the whole answer failed to decode. Every member
-# carrying one is a long, what `format: int64` generates, so the spec taking that fix changes no
-# public type.
+# An AS number is 32 bits UNSIGNED: GET /asn/4200000000 answers `"asn": 4200000000`, a private AS
+# (measured on prod 2026-11-13), which a 32-bit int cannot hold, so the whole answer failed to
+# decode. The spec types every one `format: int64` (`other_origins` from 2026.12.19), which NSwag
+# writes as a long, so nothing is widened here and check() refuses a member that comes out an int.
 AS_NUMBER = re.compile(
-    r'(\[System\.Text\.Json\.Serialization\.JsonPropertyName\("(?:asn|other_origins)"\)\]\n'
-    r"\s*public\s+(?:System\.Collections\.Generic\.IReadOnlyList<)?)int(\??>?\s+\w+\s*\{ get; set; \})"
-    r"( = new System\.Collections\.Generic\.List<)?(?(3)int>\(\);|)"
+    r'\[System\.Text\.Json\.Serialization\.JsonPropertyName\("(?:asn|other_origins)"\)\]\n'
+    r"\s*public\s+(?:System\.Collections\.Generic\.IReadOnlyList<)?int>?\??\s+\w+\s*\{ get; set; \}"
 )
 
 # NSwag writes a per-property converter for a scalar enum and this comment for an enum inside a
@@ -225,7 +223,6 @@ def main() -> int:
     src, hidden = hide_wire_types(src)
     src, members = fix_enum_member_names(src)
     src, opened = open_answer_enums(src)
-    src, widened = AS_NUMBER.subn(lambda m: m.group(1) + "long" + m.group(2) + (m.group(3) + "long>();" if m.group(3) else ""), src)
     src, raw = RESPONSE_HEADERS.subn("foreach (var item_ in response_.Headers.NonValidated)\n", src)
 
     with open(path, "w", encoding="utf-8") as f:
@@ -241,7 +238,7 @@ def main() -> int:
         print(f"  open     {name}")
     print(f"  {len(renamed)} properties, {len(retyped)} types renamed, "
           f"{folded} duplicate enums folded, {len(hidden)} hidden, {members} enum members retagged, "
-          f"{len(opened)} answer enums opened, {raw} header copies left unparsed, {widened} AS numbers widened, "
+          f"{len(opened)} answer enums opened, {raw} header copies left unparsed, "
           f"{deprecated} deprecated members naming their replacement")
 
     return check(src)
