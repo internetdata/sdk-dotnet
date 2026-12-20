@@ -2,6 +2,18 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.5.1 - 2026-12-20
+
+### Fixes
+
+- Middleware: a bound with a NaN limit is refused when it is built ([`347c8de`](https://github.com/internetdata/sdk-dotnet/commit/347c8de7be9f6e35363f5cb1821c860deb3792cc))
+- A redirect to a database file without a link is a retried server error ([`2217c6a`](https://github.com/internetdata/sdk-dotnet/commit/2217c6ac5f4894e0516a353ff766b4f5999e1bf9))
+- Middleware: AllowBots sends the User-Agent of 6 more named crawlers ([`3ab4ee8`](https://github.com/internetdata/sdk-dotnet/commit/3ab4ee8d93e4fbdbe4ed01e45d6355faa21573c3))
+- Middleware: AllowBots sends the User-Agent of 7 more named crawlers ([`c7b8528`](https://github.com/internetdata/sdk-dotnet/commit/c7b8528f4999740b89013185f13680c8803133a2))
+- Middleware: AllowBots sends the User-Agent of 2 more named crawlers ([`fe65049`](https://github.com/internetdata/sdk-dotnet/commit/fe65049150b24cfb8f6ccafdb5c449bf4708f4a5))
+- Middleware: AllowBots sends the User-Agent of 4 more named crawlers ([`6a06d7d`](https://github.com/internetdata/sdk-dotnet/commit/6a06d7da45a425ceafd745ad8fd79622166f7016))
+- Re-pin the spec to 2026.12.19: other_origins items are int64 ([`5cb5fd7`](https://github.com/internetdata/sdk-dotnet/commit/5cb5fd7ab20f65aac69dd57a1fa0686dbf2c43a2))
+
 ## 4.5.0 - 2026-12-16
 
 ### Features
