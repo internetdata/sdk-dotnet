@@ -122,6 +122,28 @@ public class DatabaseTests
         Assert.Single(handler.Calls);
     }
 
+    // Through 4.5.0 a redirect with no Location failed once though it said it was retryable,
+    // and an empty one came back as the link.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task ARedirectWithoutALinkIsARetriedServerError(string? location)
+    {
+        var handler = new StubHandler(_ => StubHandler.Json(location is null
+            ? new Route("", 302)
+            : new Route("", 302, new Dictionary<string, string> { ["Location"] = location })));
+        using var client = Stub.Client(handler, new InternetDataClientOptions { Retries = 2 });
+
+        var error = await Assert.ThrowsAnyAsync<InternetDataException>(
+            () => client.Database.DownloadUrlAsync("bogon_ip_v1", DatabaseFormat.Csvgz));
+
+        Assert.Equal(ErrorKind.ServerError, error.Kind);
+        Assert.Equal(302, error.StatusCode);
+        Assert.True(error.Retryable);
+        Assert.Equal(3, handler.Calls.Count);
+    }
+
     [Fact]
     public async Task ABuildGoesOnTheDownloadRequestAndNoneWithoutOne()
     {
