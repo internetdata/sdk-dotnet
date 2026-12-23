@@ -249,13 +249,15 @@ public sealed class InternetDataClient : IDisposable
                 ErrorKind.BadRequest,
                 $"'{ip}' is not an IP address: look up an AS with LookupAsnAsync, and a domain with LookupDomainAsync");
         }
-        // Judged, cached and sent as the IPv4 address it carries, if it is mapped; a zoned bogon
-        // answers with the text as passed.
+        // Judged, cached and sent as the IPv4 address it carries, if it is mapped, and as one text
+        // whatever the spelling of an IPv6 address; a bogon answers with the address as it was read,
+        // and a zoned one with the text as passed.
         ip = Bogon.AsLookedUp(ip);
         if (Bogon.IsBogon(ip))
         {
             return Result.Bogon(ip);
         }
+        ip = Bogon.Canonical(ip);
         var agent = AgentOf(options?.UserAgent);
         var key = KeyOf(ip, agent);
         if (cache is null)
@@ -574,9 +576,9 @@ public sealed class InternetDataClient : IDisposable
             throw new InternetDataException(
                 ErrorKind.BadRequest, $"concurrency must be at least 1, got {options.Concurrency}");
         }
-        // An IPv4-mapped address is sent as the address it carries, with the agent named for the
-        // address as it was asked, once per pair however many of its spellings were asked, and
-        // answered under each one asked.
+        // An IPv4-mapped address is sent as the address it carries, and an IPv6 one as one text, with
+        // the agent named for the address as it was asked, once per pair however many of its
+        // spellings were asked, and answered under each one asked.
         var agents = options?.UserAgents;
         var asked = new List<string>();
         var askedKeys = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -589,6 +591,10 @@ public sealed class InternetDataClient : IDisposable
                 continue;
             }
             var carried = Bogon.AsLookedUp(ip);
+            if (!Bogon.IsBogon(carried))
+            {
+                carried = Bogon.Canonical(carried);
+            }
             var agent = agents is not null && agents.TryGetValue(ip, out var named) ? AgentOf(named) : null;
             var pair = new Pair(carried, agent, KeyOf(carried, agent));
             asked.Add(ip);
