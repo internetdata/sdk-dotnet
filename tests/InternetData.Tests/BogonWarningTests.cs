@@ -12,6 +12,7 @@ namespace InternetData.Tests;
 /// The warning of a client address that is not public: said once per middleware, since a header a
 /// visitor writes can name a new private address on every request, and free of any text of theirs.
 /// </summary>
+[Collection(nameof(AllocationHeavyTests))]
 public class BogonWarningTests
 {
     private const string PublicIp = "45.83.91.1";

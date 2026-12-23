@@ -9,9 +9,17 @@ using Xunit;
 namespace InternetData.Tests;
 
 /// <summary>
+/// Tests allocating tens of megabytes, run by themselves: a test measuring the process's
+/// allocations beside them would count theirs.
+/// </summary>
+[CollectionDefinition(nameof(AllocationHeavyTests), DisableParallelization = true)]
+public sealed class AllocationHeavyTests;
+
+/// <summary>
 /// With <c>AllowBots</c> a crawler's agent is remembered for a public address alone, under that
 /// address's one text, so nothing a visitor writes into a header makes a record of its own.
 /// </summary>
+[Collection(nameof(AllocationHeavyTests))]
 public class AgentAddressTests
 {
     private const string Address = "2606:4700:4700::1111";
