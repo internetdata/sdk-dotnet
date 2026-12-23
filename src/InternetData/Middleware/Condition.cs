@@ -47,7 +47,9 @@ public sealed class Condition : Dictionary<string, object?>
     /// one can never match and the block would silently never fire. An empty object is a real
     /// answer, meaning the flag above it is false, so nothing inside one is reported:
     /// <c>vpn</c> present but <c>{}</c> is not a plan gap. A populated object carries every member
-    /// the plan includes, so a member missing there is one.</para>
+    /// the plan includes, so a member missing there is one. A number, a string or a flag holds no
+    /// members, so a nested condition inside one can never match, and each of its terms is
+    /// reported by its path too.</para>
     /// <para>A locally answered bogon reports nothing missing: it is synthesized in the widest
     /// shape, so every member is present but a user agent's verdict, which the API answers for a
     /// bogon and the client does not, and which no plan gap explains.</para>
@@ -68,11 +70,15 @@ public sealed class Condition : Dictionary<string, object?>
         return missing;
     }
 
-    /// <summary>Refuses a condition that constrains nothing.</summary>
+    /// <summary>Refuses a condition that constrains nothing, or writes a bound as a plain map.</summary>
     /// <remarks>
-    /// Ignoring <c>false</c> means <c>["is_vpn"] = false</c> and an empty condition have no terms
-    /// left to satisfy, so they would match every answer and block all traffic. Nobody writes that
-    /// on purpose, and failing when the middleware is built beats discovering it in production.
+    /// <para>Ignoring <c>false</c> means <c>["is_vpn"] = false</c> and an empty condition have no
+    /// terms left to satisfy, so they would match every answer and block all traffic. Nobody writes
+    /// that on purpose, and failing when the middleware is built beats discovering it in
+    /// production.</para>
+    /// <para>A map such as <c>{ "gte": 5 }</c> under a member reads as a nested condition on a
+    /// member named <c>gte</c>, which no answer holds, so it never matched: write it as
+    /// <c>Bound.Gte(5)</c>. The refusal names the member's path.</para>
     /// </remarks>
     public static void Validate(IReadOnlyList<Condition>? conditions)
     {
@@ -89,8 +95,41 @@ public sealed class Condition : Dictionary<string, object?>
                     + "request; a member set to false or null is ignored, so state the positive "
                     + "signals you act on");
             }
+            RefusePlainMapBounds(one, string.Empty);
         }
     }
+
+    private static void RefusePlainMapBounds(object? condition, string path)
+    {
+        switch (condition)
+        {
+            case IDictionary map:
+                // The condition itself is at no path, and its keys are members rather than a bound.
+                if (path.Length > 0 && IsPlainBound(map))
+                {
+                    throw new ArgumentException(
+                        $"internetdata: block condition {path} has a bound written as a plain map, which "
+                        + "no answer can match; build it with Bound, as in Bound.Gte(5)");
+                }
+                foreach (DictionaryEntry entry in map)
+                {
+                    RefusePlainMapBounds(entry.Value, path.Length == 0 ? $"{entry.Key}" : $"{path}.{entry.Key}");
+                }
+                break;
+            case string:
+                break;
+            case IEnumerable anyOf:
+                foreach (object? entry in anyOf)
+                {
+                    RefusePlainMapBounds(entry, path);
+                }
+                break;
+        }
+    }
+
+    // A map of nothing but bound operators names no member any answer holds.
+    private static bool IsPlainBound(IDictionary map)
+        => map.Count > 0 && map.Keys.Cast<object>().All(key => key is "gte" or "gt" or "lte" or "lt");
 
     /// <summary>How many leaf constraints a condition actually carries.</summary>
     public static int ConstraintCount(object? condition) => condition switch
@@ -123,11 +162,14 @@ public sealed class Condition : Dictionary<string, object?>
                 }
                 continue;
             }
-            if (entry.Value is IDictionary nested
-                && served[key] is IDictionary { Count: > 0 } populated)
+            // A served list is never missing, and an object served empty is a real answer.
+            if (entry.Value is not IDictionary nested || served[key] is IList or IDictionary { Count: 0 })
             {
-                CollectMissing(nested, populated, path + ".", missing);
+                continue;
             }
+            // A number, a string or a flag holds no members, so every term inside one is missing.
+            IDictionary members = served[key] as IDictionary ?? new Dictionary<string, object?>();
+            CollectMissing(nested, members, path + ".", missing);
         }
     }
 
