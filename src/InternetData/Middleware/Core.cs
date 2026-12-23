@@ -206,10 +206,14 @@ public sealed class Core<TRequest>
         }
 
         // Only a crawler's agent can be answered a verdict other than not_bot, and one address is
-        // looked up with at most MaxAgentsPerAddress of them an hour.
+        // looked up with at most MaxAgentsPerAddress of them an hour. Only a public address is
+        // remembered, under its one text: a bogon is answered here, and anything else a header
+        // holds, a zone included, would take a record of its own.
         var header = options.AllowBots ? userAgent?.Trim() : null;
         var crawler = !string.IsNullOrEmpty(header) && CrawlerAgents.NamesCrawler(header);
-        var agent = crawler ? AgentsOf().Claim(Bogon.Canonical(Bogon.Unmapped(ip)), header!) : null;
+        var agent = crawler && InternetDataClient.IsAddress(ip) && !Bogon.IsBogon(ip)
+            ? AgentsOf().Claim(Bogon.Canonical(Bogon.Unmapped(ip)), header!)
+            : null;
         Result result;
         try
         {

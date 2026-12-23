@@ -125,7 +125,7 @@ public sealed class InternetDataClient : IDisposable
     // The spellings the API reads as an address: four decimal octets with no leading zero, or IPv6
     // with no zone, brackets or port. It refuses every other one, `1.2.3`, `010.0.0.1` and
     // `fe80::1%eth0` among them, and reads `AS15169` and `example.com` as an AS and a domain.
-    private static bool IsAddress(string ip)
+    internal static bool IsAddress(string ip)
     {
         if (ip.Contains(':', StringComparison.Ordinal))
         {
