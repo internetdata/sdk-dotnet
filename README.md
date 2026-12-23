@@ -55,7 +55,7 @@ Console.WriteLine(result.Place?.Latitude);    // a double, or null where the pla
 
 ### When the quota is spent
 
-The API answers a spent quota with a `429`, raised as an `InternetDataException` whose `Kind` is `QuotaExceeded`. It carries no `Retry-After`, since the quota lasts until it resets, so it is never retried. A paid key whose organization's overage cap is reached gets the same refusal.
+The API answers a spent quota with a `429`, raised as an `InternetDataException` whose `Kind` is `QuotaExceeded`. It carries no `Retry-After`, since the quota lasts until it resets, so it is never retried. A paid key whose organization's overage cap is reached gets the same refusal. An address using no key has its own quota too, refused the same way.
 
 ```csharp
 try
@@ -310,7 +310,7 @@ catch (InternetDataException e)
 
 `Kind` is one of `BadRequest`, `Unauthorized`, `Forbidden`, `RateLimited`, `QuotaExceeded`, `ServerError` or `Network`. `Message` is the API's own reason, so a license refusal reads `NOT_LICENSED` rather than `403`.
 
-Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not the same thing. A rate limit carries `Retry-After` and retrying later works, so the library retries it for you; `QuotaExceeded` is a `429` without it: the organization's quota is spent (or a paid key's overage cap is reached) and it lasts until the quota resets, so the library never retries it (above).
+Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not the same thing. A rate limit carries `Retry-After` and retrying later works, so the library retries it for you; `QuotaExceeded` is a `429` without it: the organization's quota is spent (or a paid key's overage cap is reached), or with no key the address's own, and it lasts until the quota resets, so the library never retries it (above).
 
 Each attempt is abandoned after 30 seconds by default (`RequestTimeout` on the options), which fails as a retryable `Network` error. One call can set its own, longer or shorter:
 
