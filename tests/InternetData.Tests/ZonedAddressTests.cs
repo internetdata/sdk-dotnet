@@ -74,6 +74,28 @@ public class ZonedAddressTests
         Assert.Equal(Zoned, Uri.UnescapeDataString(Assert.Single(handler.Calls).TrimStart('/')));
     }
 
+    // A zone is any text a header holds, and one escaped into the URL past what .NET can build threw a
+    // raw UriFormatException out of the lookup, and out of the middleware.
+    [Fact]
+    public async Task AZoneTooLongToSendIsRefusedBeforeAnyRequest()
+    {
+        var zoned = "2606:4700:4700::1111%" + new string('%', 30_000);
+        var handler = StubHandler.Lookups(new Dictionary<string, Route>());
+        using var client = Stub.Client(handler, new InternetDataClientOptions { Retries = 0 });
+
+        var refused = await Assert.ThrowsAsync<InternetDataException>(() => client.LookupAsync(zoned));
+        Assert.Equal(ErrorKind.BadRequest, refused.Kind);
+
+        var core = new Core<string>(new MiddlewareOptions<string> { Client = client }, peer => peer);
+        var lookup = await core.EvaluateAsync(zoned);
+        Assert.Equal(ErrorKind.BadRequest, lookup!.Error?.Kind);
+        Assert.Empty(handler.Calls);
+
+        // A bogon sends nothing, so it is answered whatever its zone holds.
+        var bogon = "fe80::1%" + new string('%', 30_000);
+        Assert.Equal(bogon, (await client.LookupAsync(bogon)).Ip);
+    }
+
     // IPv4 has no zones, so this is no address, and a lookup refuses it before any request.
     [Fact]
     public async Task AnIPv4AddressWithAZoneIsNoAddress()

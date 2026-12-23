@@ -28,6 +28,9 @@ public sealed class InternetDataClient : IDisposable
     // size.
     private const int BatchMax = 1000;
 
+    // The longest zone, its % included, a public address is sent with.
+    private const int LongestZone = 256;
+
     private readonly WireClient wire;
     private readonly HttpClient? ownedHttpClient;
     private readonly MemoryCache? cache;
@@ -217,7 +220,9 @@ public sealed class InternetDataClient : IDisposable
     /// A bogon is answered locally and never reaches the network. Everything else is served, then
     /// cached for this instance. An AS or a domain is not an address: look those up with
     /// <see cref="LookupAsnAsync(uint, CancellationToken)"/> and
-    /// <see cref="LookupDomainAsync(string, CancellationToken)"/>.
+    /// <see cref="LookupDomainAsync(string, CancellationToken)"/>. An IPv6 zone (<c>fe80::1%eth0</c>)
+    /// is no part of an address: a zoned bogon is answered under the text you passed, and a zoned
+    /// public address is sent as passed, which the API refuses.
     /// </remarks>
     /// <exception cref="InternetDataException">
     /// The lookup failed. Read <see cref="InternetDataException.Kind"/>. Anything but an IP address
@@ -242,8 +247,11 @@ public sealed class InternetDataClient : IDisposable
         var timeout = Wire.TimeoutFor(options?.RequestTimeout, requestTimeout);
         // The API answers an AS or a domain at this path too, in a shape this call cannot read, so
         // one sent here came back as three retried ServerErrors. A zone is no part of an address,
-        // so the address it follows is what is judged.
-        if (!IsAddress(Bogon.Unzoned(ip)))
+        // so the address it follows is what is judged. A public one is sent with its zone, for the
+        // API to refuse, so a zone longer than any interface's name is refused here: escaped into
+        // the URL it outgrows what .NET can build, which threw a UriFormatException.
+        var address = Bogon.Unzoned(ip);
+        if (!IsAddress(address) || (ip.Length - address.Length > LongestZone && !Bogon.IsBogon(ip)))
         {
             throw new InternetDataException(
                 ErrorKind.BadRequest,
