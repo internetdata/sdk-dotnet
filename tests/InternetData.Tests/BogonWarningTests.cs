@@ -10,7 +10,7 @@ namespace InternetData.Tests;
 
 /// <summary>
 /// The warning of a client address that is not public: said once per middleware, since a header a
-/// visitor writes can name a new private address on every request.
+/// visitor writes can name a new private address on every request, and free of any text of theirs.
 /// </summary>
 public class BogonWarningTests
 {
@@ -73,5 +73,37 @@ public class BogonWarningTests
 
         Assert.Single(warnings);
         Assert.Equal(1, Remembered(core));
+    }
+
+    [Fact]
+    public async Task TheWarningNamesTheAddressWithoutItsZone()
+    {
+        var zoned = Section.GetProperty("zoned");
+        var ip = zoned.GetProperty("ip").GetString()!;
+        var names = zoned.GetProperty("names").GetString()!;
+        var zone = ip[(ip.IndexOf('%') + 1)..];
+        var warnings = new List<string>();
+
+        var lookup = await CoreOn(Origin(), warnings).EvaluateAsync(ip);
+
+        Assert.Equal(ip, lookup!.Ip);
+        var warning = Assert.Single(warnings);
+        Assert.Contains($"as {names}, which is not a public address", warning);
+        Assert.DoesNotContain('%', warning);
+        Assert.DoesNotContain('\u001b', warning);
+        Assert.DoesNotContain(zone[1..], warning, StringComparison.Ordinal);
+    }
+
+    // .NET reads a bracketed address with a port of any length, which is the visitor's text too.
+    [Fact]
+    public async Task TheWarningNamesNothingButTheAddress()
+    {
+        var warnings = new List<string>();
+
+        await CoreOn(Origin(), warnings).EvaluateAsync("[fe80::1]:" + new string('9', 8000));
+
+        var warning = Assert.Single(warnings);
+        Assert.Contains("as fe80::1, which is not a public address", warning);
+        Assert.DoesNotContain("999", warning, StringComparison.Ordinal);
     }
 }
