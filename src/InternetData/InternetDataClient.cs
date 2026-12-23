@@ -241,15 +241,17 @@ public sealed class InternetDataClient : IDisposable
         Wire.CheckRetries(options?.Retries);
         var timeout = Wire.TimeoutFor(options?.RequestTimeout, requestTimeout);
         // The API answers an AS or a domain at this path too, in a shape this call cannot read, so
-        // one sent here came back as three retried ServerErrors.
-        if (!IsAddress(ip))
+        // one sent here came back as three retried ServerErrors. A zone is no part of an address,
+        // so the address it follows is what is judged.
+        if (!IsAddress(Bogon.Unzoned(ip)))
         {
             throw new InternetDataException(
                 ErrorKind.BadRequest,
                 $"'{ip}' is not an IP address: look up an AS with LookupAsnAsync, and a domain with LookupDomainAsync");
         }
-        // Judged, cached and sent as the IPv4 address it carries, if it is mapped.
-        ip = Bogon.Unmapped(ip);
+        // Judged, cached and sent as the IPv4 address it carries, if it is mapped; a zoned bogon
+        // answers with the text as passed.
+        ip = Bogon.AsLookedUp(ip);
         if (Bogon.IsBogon(ip))
         {
             return Result.Bogon(ip);
@@ -586,7 +588,7 @@ public sealed class InternetDataClient : IDisposable
             {
                 continue;
             }
-            var carried = Bogon.Unmapped(ip);
+            var carried = Bogon.AsLookedUp(ip);
             var agent = agents is not null && agents.TryGetValue(ip, out var named) ? AgentOf(named) : null;
             var pair = new Pair(carried, agent, KeyOf(carried, agent));
             asked.Add(ip);

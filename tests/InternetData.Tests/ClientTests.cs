@@ -492,7 +492,7 @@ public class ClientTests
     [InlineData("999.1.1.1")]
     [InlineData("0x01.1.1.1")]
     [InlineData("[::1]")]
-    [InlineData("fe80::1%eth0")]
+    [InlineData("10.0.0.1%eth0")]
     [InlineData("1.1.1.1.1")]
     public async Task ALookupOfAnythingButAnAddressIsRefusedBeforeAnyRequest(string target)
     {
