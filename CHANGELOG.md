@@ -2,6 +2,22 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.5.2 - 2026-12-23
+
+### Fixes
+
+- Spec 2026.12.22.2: a spent quota, and is_tor as any Tor node ([`4ccd444`](https://github.com/internetdata/sdk-dotnet/commit/4ccd44438d8de7ced98927582ea5726fbf34b224))
+- Middleware: AllowBots sends the User-Agent of 14 more named crawlers ([`1591b36`](https://github.com/internetdata/sdk-dotnet/commit/1591b363ae837dc571681b854c3ef21784f15226))
+- Middleware: refuse a bound written as a plain map, and report a condition nested inside a number, a string or a flag ([`de1bd18`](https://github.com/internetdata/sdk-dotnet/commit/de1bd1820d8e5db6d4c876e77dac803e3c68e442))
+- Middleware: AllowBots remembers only public addresses, each under one text ([`0443b2b`](https://github.com/internetdata/sdk-dotnet/commit/0443b2bb6448bb57e3a7f37389acd3e5ca1bd78a))
+- Middleware: name a non-public client address without its zone ([`dad1fa4`](https://github.com/internetdata/sdk-dotnet/commit/dad1fa40735cf096ae0e2298ffd74f55e6e80eec))
+- Middleware: warn of a non-public client address once, whatever the address ([`bcb2450`](https://github.com/internetdata/sdk-dotnet/commit/bcb2450b6195bff6f0b7f1a129dc8104734cfcdd))
+- Cache: one entry for every spelling of an IPv6 address ([`e392483`](https://github.com/internetdata/sdk-dotnet/commit/e39248317f28e43a4dcc871914d2cf4863dfb2a7))
+- Bogon: judge a zoned IPv6 address without its zone ([`8ec733f`](https://github.com/internetdata/sdk-dotnet/commit/8ec733f96646acd2e9e917185978812e53cb0313))
+- Spec 2026.12.22: how sure a confidence is, reworded ([`4b4ef64`](https://github.com/internetdata/sdk-dotnet/commit/4b4ef64a993edce66d2d5ae708247576311485eb))
+- Middleware: AllowBots sends the User-Agent of Klaviyo's crawler ([`a5aa2ca`](https://github.com/internetdata/sdk-dotnet/commit/a5aa2ca29c0ce285bd91ffc05bae8cccb6226847))
+- Middleware: AllowBots sends the User-Agent of 6 more named crawlers ([`53627e5`](https://github.com/internetdata/sdk-dotnet/commit/53627e5e5f57183b51d97af361b1243a5e921db1))
+
 ## 4.5.1 - 2026-12-20
 
 ### Fixes
