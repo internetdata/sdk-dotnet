@@ -95,7 +95,7 @@ public class ConformanceTests
     }
 
     // The 429s differ ONLY by the presence of Retry-After, in either envelope. Nothing else in the
-    // response separates a rate limit worth waiting out from an allowance that is spent.
+    // response separates a rate limit worth waiting out from a quota that is spent.
     [Fact]
     public void The429sAreToldApartByRetryAfterAlone()
     {
@@ -496,7 +496,7 @@ public class ConformanceTests
         }
     }
 
-    // A per-entry failure carries no headers, so its 429 can only be a spent allowance, and a 500
+    // A per-entry failure carries no headers, so its 429 can only be a spent quota, and a 500
     // is the server's; neither is retried per entry, because retries belong to the call and the
     // call succeeded.
     [Fact]

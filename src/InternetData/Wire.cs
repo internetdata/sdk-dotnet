@@ -215,7 +215,7 @@ internal static class Wire
 
     /// <summary>
     /// A per-entry failure inside a successful batch: the status the single lookup would have
-    /// answered, and its message, with no headers at all - so a 429 here is a spent allowance,
+    /// answered, and its message, with no headers at all - so a 429 here is a spent quota,
     /// which is the only kind the API puts in an entry.
     /// </summary>
     internal static InternetDataException FromEntry(int status, string message)
@@ -346,7 +346,7 @@ internal static class Wire
 
     /// <summary>
     /// A <c>Retry-After</c> value as a wait, or null when it is in neither of its two forms, which
-    /// on a 429 reads as a spent allowance. Seconds past <see cref="int.MaxValue"/> are no wait
+    /// on a 429 reads as a spent quota. Seconds past <see cref="int.MaxValue"/> are no wait
     /// either.
     /// </summary>
     internal static TimeSpan? ParseRetryAfter(string? value)

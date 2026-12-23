@@ -3243,7 +3243,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent allowance: the key\'s organization has used its quota, or a paid plan\'s overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress\'s lookups for the UTC day are used until 00:00 UTC, and a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent quota: the key\'s organization has used its quota, or a paid plan\'s overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress has used its own quota, and a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -3383,7 +3383,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent allowance: the key\'s organization has used its quota, or a paid plan\'s overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress\'s lookups for the UTC day are used until 00:00 UTC, and a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent quota: the key\'s organization has used its quota, or a paid plan\'s overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress has used its own quota, and a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -3537,7 +3537,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent allowance: the key\'s organization has used its quota, or a paid plan\'s overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress\'s lookups for the UTC day are used until 00:00 UTC, and a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent quota: the key\'s organization has used its quota, or a paid plan\'s overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress has used its own quota, and a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -3695,7 +3695,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent allowance: the key\'s organization has used its quota, or a paid plan\'s overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress\'s lookups for the UTC day are used until 00:00 UTC, and a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`: this API protecting itself, or a burst of free lookups. Without\nit, a spent quota: the key\'s organization has used its quota, or a paid plan\'s overage cap,\nuntil it resets or the organization turns on overage or raises the cap in Billing; with no key, the\naddress has used its own quota, and a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -3870,7 +3870,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit refused the whole call; retry after `Retry-After`. A spent allowance refuses each entry\nin a `200` instead.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit refused the whole call; retry after `Retry-After`. A spent quota refuses each entry\nin a `200` instead.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -5632,7 +5632,7 @@ namespace InternetData
         public bool? IsVpn { get; set; } = default!;
 
         /// <summary>
-        /// In Tor IP: a Tor exit.
+        /// In Tor IP: a Tor node.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_tor")]
         public bool IsTor { get; set; } = default!;

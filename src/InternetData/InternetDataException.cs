@@ -6,10 +6,9 @@ namespace InternetData;
 /// <remarks>
 /// <see cref="RateLimited"/> and <see cref="QuotaExceeded"/> both arrive as HTTP 429 and are NOT
 /// the same thing. A rate limit is the API protecting itself and carries <c>Retry-After</c>;
-/// retrying works. A spent allowance carries no such header and retrying will not help until it
-/// resets: the organization's quota or overage cap, or with no key the address's lookups for the UTC
-/// day, used until 00:00 UTC, which a free key answers. The header is the only thing that
-/// distinguishes them.
+/// retrying works. A spent quota carries no such header and retrying will not help until it resets:
+/// the organization's quota or overage cap, or with no key the address's own quota, which a free key
+/// answers. The header is the only thing that distinguishes them.
 /// </remarks>
 public enum ErrorKind
 {
@@ -28,8 +27,8 @@ public enum ErrorKind
     RateLimited,
 
     /// <summary>
-    /// An allowance is spent: the organization's quota, a paid key's overage cap, or with no key the
-    /// address's lookups for the UTC day. Retrying will not help.
+    /// A quota is spent: the organization's, a paid key's overage cap, or with no key the address's
+    /// own. Retrying will not help.
     /// </summary>
     QuotaExceeded,
 

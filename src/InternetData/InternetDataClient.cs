@@ -221,8 +221,8 @@ public sealed class InternetDataClient : IDisposable
     /// </remarks>
     /// <exception cref="InternetDataException">
     /// The lookup failed. Read <see cref="InternetDataException.Kind"/>. Anything but an IP address
-    /// is refused as <see cref="ErrorKind.BadRequest"/> before any request. A spent allowance, which
-    /// with no key is the address's lookups for the UTC day, is a <c>429</c> without <c>Retry-After</c>,
+    /// is refused as <see cref="ErrorKind.BadRequest"/> before any request. A spent quota (the
+    /// organization's, or with no key the address's own) is a <c>429</c> without <c>Retry-After</c>,
     /// <see cref="ErrorKind.QuotaExceeded"/>, and is never retried.
     /// </exception>
     /// <exception cref="CappedAnswerException{TAnswer}">
@@ -555,7 +555,7 @@ public sealed class InternetDataClient : IDisposable
     /// fails as a whole marks every address in it. Iteration order is the order the addresses were
     /// first seen in the input. The batch endpoint needs a paid plan: a free-plan key's request of two
     /// or more is a <see cref="ErrorKind.BadRequest"/> (HTTP 402). A request of one address is
-    /// answered as its lookup would be. An entry the API refuses for a spent allowance is that entry's
+    /// answered as its lookup would be. An entry the API refuses for a spent quota is that entry's
     /// error, <see cref="ErrorKind.QuotaExceeded"/>, and the batch still returns. An entry whose
     /// answer carries <c>cap_reached</c> true (none does today) is a
     /// <see cref="CappedAnswerException{TAnswer}"/> holding the answer, whether it is fresh or from

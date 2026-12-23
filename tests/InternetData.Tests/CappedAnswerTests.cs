@@ -67,7 +67,7 @@ public class CappedAnswerTests
         Assert.IsAssignableFrom<InternetDataException>(error);
     }
 
-    // The next UTC day or a raised cap ends it: a minute on, the client asks again and reads the full answer.
+    // A reset quota or a raised cap ends it: a minute on, the client asks again and reads the full answer.
     [Fact]
     public async Task ACappedAnswerIsAskedAgainAfterItsMinuteAndTheFullAnswerThenReturns()
     {

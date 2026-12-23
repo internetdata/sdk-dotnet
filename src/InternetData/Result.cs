@@ -151,7 +151,7 @@ public sealed class Result
     /// <summary>Whether the address is in VPN IP: a VPN service's server. On a paid plan that includes it.</summary>
     public bool? IsVpn => raw.IsVpn;
 
-    /// <summary>Whether the address is in Tor IP: a Tor exit. On every answer.</summary>
+    /// <summary>Whether the address is in Tor IP: a Tor node. On every answer.</summary>
     public bool IsTor => raw.IsTor;
 
     /// <summary>

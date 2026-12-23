@@ -53,7 +53,7 @@ public class LookupTests
             Assert.Null(result.Location.City);
             Assert.Null(result.Location.Latitude);
             Assert.Null(result.Whois);
-            // No key, so no allowance to be past: the flag is not on the answer.
+            // No key, so no quota to be past: the flag is not on the answer.
             Assert.Null(result.CapReached);
             Assert.Equal(new[] { "/" + Probe }, recorder.Seen.Select(fact => fact.Path).ToArray());
             Assert.False(recorder.CarriedKey, "a client built without a key sent one");
@@ -173,7 +173,7 @@ public class LookupTests
 
             Assert.True(recorder.CarriedKey, "the CI key never reached the wire");
             Assert.Equal("free", entitlement.Plan.Key);
-            Assert.True(entitlement.Usage.Quota > 0, "the free plan has an allowance");
+            Assert.True(entitlement.Usage.Quota > 0, "the free plan has a quota");
             Assert.True(entitlement.Usage.WindowEnd > entitlement.Usage.WindowStart);
         }
     }
