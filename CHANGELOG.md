@@ -2,6 +2,24 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.6.0 - 2026-12-24
+
+### Features
+
+- Middleware: log a refused API key, a failed lookup and a missing key ([`b811908`](https://github.com/internetdata/sdk-dotnet/commit/b811908ddc2bfcf4e7b33a3be5dc0453573954b5))
+
+### Fixes
+
+- Middleware: cut a long User-Agent, so it no longer throws or gets past a block ([`ba321a3`](https://github.com/internetdata/sdk-dotnet/commit/ba321a3f7339f9fa76955ea0d1851c26b189209e))
+- Cache: refuse a TTL or size it cannot hold when the client is built ([`57262a6`](https://github.com/internetdata/sdk-dotnet/commit/57262a64dc58852b816cbcaaaae7ddf6312d59c6))
+- Batch: an entry that cannot be read fails only its own address, and the chunk is not sent again ([`54e0b0a`](https://github.com/internetdata/sdk-dotnet/commit/54e0b0a90eff7100d6388de5146d3cd40604e030))
+- Trimming: keep the whole library in an app published with PublishTrimmed ([`13425ae`](https://github.com/internetdata/sdk-dotnet/commit/13425ae7eabe046ddb632880c2929b3788eccfb2))
+- Trimming: OAuth calls work in a trimmed app too ([`bce93a9`](https://github.com/internetdata/sdk-dotnet/commit/bce93a96b4e033f3040fcaecb206589afd8accfb))
+- Answers: read every first_seen and last_seen as a calendar day ([`2666997`](https://github.com/internetdata/sdk-dotnet/commit/2666997dfd7914c196fcbff411308db80f9d6977))
+- OAuth: read a refusal's Retry-After as the server sent it ([`449e17d`](https://github.com/internetdata/sdk-dotnet/commit/449e17ddf1bd00d8fbe9de51050b753bb1e31be3))
+- Bogon: read only a dotted IPv4 address as one ([`d89bb7f`](https://github.com/internetdata/sdk-dotnet/commit/d89bb7f0aa835cff6b6d4d2fba68506b0c80d999))
+- Middleware: AllowBots sends the User-Agent of 8 more named crawlers ([`3d55dab`](https://github.com/internetdata/sdk-dotnet/commit/3d55dab136799c10759c8577e5a2c49951a139f2))
+
 ## 4.5.2 - 2026-12-23
 
 ### Fixes
