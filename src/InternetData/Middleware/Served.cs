@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 
 namespace InternetData.Middleware;
 
@@ -18,8 +19,9 @@ namespace InternetData.Middleware;
 /// </remarks>
 internal static class Served
 {
-    // Writes every null, so dropping them is this class's alone.
-    private static readonly JsonSerializerOptions Options = new();
+    // Writes every null, so dropping them is this class's alone. The resolver is named because a
+    // trimmed app turns the default one off, and every condition would then throw.
+    private static readonly JsonSerializerOptions Options = new() { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
     internal static Dictionary<string, object?> Of(Result result)
         => (Dictionary<string, object?>)Present(JsonSerializer.SerializeToElement(result.Raw, Options))!;

@@ -46,6 +46,12 @@
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="8.0.1" />
   </ItemGroup>
 
+  <!-- Answers are read by reflection, which a trimmed app's linker cannot see, so it is told to
+       keep this whole assembly: without this an answer lost members without an error. -->
+  <ItemGroup>
+    <EmbeddedResource Include="ILLink.Descriptors.xml" LogicalName="ILLink.Descriptors.xml" />
+  </ItemGroup>
+
   <!-- The suite replaces the device poll's wait and clock, which no caller should reach. -->
   <ItemGroup>
     <InternalsVisibleTo Include="InternetData.Tests" />
