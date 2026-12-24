@@ -80,12 +80,15 @@ public class MiddlewareOptions<TRequest>
     /// <summary>Skip classification for this request entirely.</summary>
     public Func<TRequest, bool>? Skip { get; set; }
 
-    /// <summary>Where warnings go. Defaults to Console.Error.</summary>
+    /// <summary>
+    /// Where warnings go, the one for a lookup that failed to get through among them. Defaults to
+    /// Console.Error.
+    /// </summary>
     public Action<string>? OnWarn { get; set; }
 
     /// <summary>
-    /// Where error-level messages go: the one a lookup past its quota raises, at most once a minute.
-    /// Defaults to Console.Error.
+    /// Where error-level messages go: the one a lookup past its quota raises, and the one a refused
+    /// API key raises, each at most once a minute. Defaults to Console.Error.
     /// </summary>
     public Action<string>? OnError { get; set; }
 
@@ -125,8 +128,12 @@ public sealed class Core<TRequest>
     private readonly IReadOnlyList<Condition>? condition;
     private readonly ConcurrentDictionary<string, bool> warned = new();
     private readonly ISystemClock? clock;
-    private readonly object cappedGate = new();
-    private DateTimeOffset? cappedLoggedAt;
+    // Each kind of failed lookup line has its own minute, so none of them hides another.
+    private static readonly TimeSpan LogEvery = TimeSpan.FromSeconds(60);
+    private readonly object logGate = new();
+    private DateTimeOffset? quotaLoggedAt;
+    private DateTimeOffset? refusedLoggedAt;
+    private DateTimeOffset? failureLoggedAt;
     private AgentMemory? agents;
 
     /// <param name="options">How the middleware behaves.</param>
@@ -154,6 +161,13 @@ public sealed class Core<TRequest>
             RequestTimeout = options.Timeout,
             Retries = options.Retries,
         });
+        // An unset environment variable reads the same as no key, and every lookup still answers.
+        if (options.Client is null && string.IsNullOrWhiteSpace(options.ApiKey))
+        {
+            Warn("no API key is set, so addresses are looked up on the small quota this server's own "
+                + "address has, with the basic fields alone. Pass ApiKey, or a client of your own: "
+                + "https://app.internetdata.io");
+        }
     }
 
     /// <summary>Whether a condition was configured at all.</summary>
@@ -166,8 +180,10 @@ public sealed class Core<TRequest>
     /// A failed LOOKUP is not thrown: it lands on <see cref="Lookup.Error"/> and the request is let
     /// through. A lookup past its quota is a failed one, a <c>429</c> or a
     /// <see cref="CappedAnswerException{TAnswer}"/> in the client, so nothing is attached,
-    /// <c>FailClosed</c> refuses, and <c>OnError</c> hears <c>quota_exceeded</c> at most once a
-    /// minute. What CAN throw is a misconfiguration - a condition naming a member the plan does not
+    /// <c>FailClosed</c> refuses, and <c>OnError</c> hears <c>quota_exceeded</c>. A refused key
+    /// (<c>unauthorized</c>, <c>forbidden</c>) goes to <c>OnError</c> too, and a lookup that could
+    /// not get through (<c>network</c>, <c>server_error</c>, <c>rate_limited</c>) to <c>OnWarn</c>,
+    /// each at most once a minute. A <c>bad_request</c> is logged nowhere. What CAN throw is a misconfiguration - a condition naming a member the plan does not
     /// serve, with <c>OnMissingField</c> set to Throw.
     /// </remarks>
     public Task<Lookup?> EvaluateAsync(
@@ -222,10 +238,7 @@ public sealed class Core<TRequest>
         }
         catch (InternetDataException e)
         {
-            if (e.Kind == ErrorKind.QuotaExceeded)
-            {
-                ReportQuotaExceeded(e);
-            }
+            ReportFailure(e);
             return new Lookup(options.FailClosed, ip, null, e);
         }
         if (condition is not null)
@@ -249,22 +262,64 @@ public sealed class Core<TRequest>
     private AgentMemory AgentsOf()
         => LazyInitializer.EnsureInitialized(ref agents, () => new AgentMemory(clock))!;
 
-    // The one loud signal a site that fails open gives: every lookup past the quota fails, and saying
-    // so on each request would be an outage of its own, so it is said once a minute per middleware,
-    // a spent quota's 429 and a capped answer sharing the minute.
-    private void ReportQuotaExceeded(InternetDataException error)
+    // A site that fails open runs unchecked when its lookups fail, and these lines are all that says
+    // so. Saying it on each request would be an outage of its own, so each is said once a minute per
+    // middleware. None holds the error's message or anything from the request, save the quota's own,
+    // and a bad_request, which a visitor can cause, is said nowhere.
+    private void ReportFailure(InternetDataException error)
     {
-        lock (cappedGate)
+        var became = options.FailClosed ? "refused" : "let through";
+        switch (error.Kind)
+        {
+            case ErrorKind.QuotaExceeded:
+                if (Due(ref quotaLoggedAt))
+                {
+                    LogError("quota_exceeded: the lookup failed and nothing was attached to the request: "
+                        + error.Message);
+                }
+                break;
+            case ErrorKind.Unauthorized or ErrorKind.Forbidden:
+                if (Due(ref refusedLoggedAt))
+                {
+                    var refusal = error.Kind == ErrorKind.Unauthorized ? "unauthorized" : "forbidden";
+                    LogError($"a lookup raised {refusal}: the API refused this API key, so requests are not "
+                        + $"being checked. This one was {became}, with nothing attached. Set a key that "
+                        + "works (logged at most once a minute).");
+                }
+                break;
+            case ErrorKind.Network or ErrorKind.ServerError or ErrorKind.RateLimited:
+                if (Due(ref failureLoggedAt))
+                {
+                    var kind = error.Kind switch
+                    {
+                        ErrorKind.Network => "network",
+                        ErrorKind.ServerError => "server_error",
+                        _ => "rate_limited",
+                    };
+                    LogWarning($"a lookup raised {kind}, so this request was {became} without being "
+                        + "checked (logged at most once a minute).");
+                }
+                break;
+        }
+    }
+
+    // Whether a minute has passed since the line this stamp belongs to was last said.
+    private bool Due(ref DateTimeOffset? loggedAt)
+    {
+        lock (logGate)
         {
             var now = clock?.UtcNow ?? DateTimeOffset.UtcNow;
-            if (cappedLoggedAt is { } last && now - last < CappedLogEvery)
+            if (loggedAt is { } last && now - last < LogEvery)
             {
-                return;
+                return false;
             }
-            cappedLoggedAt = now;
+            loggedAt = now;
+            return true;
         }
-        var message = "quota_exceeded: the lookup failed and nothing was attached to the request: "
-            + error.Message;
+    }
+
+    private void LogError(string message)
+    {
         if (options.OnError is not null)
         {
             options.OnError(message);
@@ -273,7 +328,15 @@ public sealed class Core<TRequest>
         Console.Error.WriteLine($"[internetdata] error: {message}");
     }
 
-    private static readonly TimeSpan CappedLogEvery = TimeSpan.FromSeconds(60);
+    private void LogWarning(string message)
+    {
+        if (options.OnWarn is not null)
+        {
+            options.OnWarn(message);
+            return;
+        }
+        Console.Error.WriteLine($"[internetdata] {message}");
+    }
 
     private void ReportMissing(Result result, bool unsentAgent)
     {
@@ -314,16 +377,10 @@ public sealed class Core<TRequest>
     // its kind, or a new value on every request would be a new warning, kept for good.
     private void Warn(string message, string? kind = null)
     {
-        if (!warned.TryAdd(kind ?? message, true))
+        if (warned.TryAdd(kind ?? message, true))
         {
-            return;
+            LogWarning(message);
         }
-        if (options.OnWarn is not null)
-        {
-            options.OnWarn(message);
-            return;
-        }
-        Console.Error.WriteLine($"[internetdata] {message}");
     }
 
     // The crawler agents each address was looked up with, for an hour from its first, so a visitor
