@@ -23,8 +23,9 @@ namespace InternetData;
 /// cannot serve a client metadata document gets a client ID from
 /// <see cref="RegisterAsync(IReadOnlyList{string}, RegisterOptions?, CancellationToken)"/>.</para>
 /// <para>No request here carries the client's API key, and none needs one: build the client without
-/// a key to sign someone in. A client ID is issued on request through support@internetdata.io, or for
-/// the authorization code flow is the https URL of a client metadata document the app serves.</para>
+/// a key to sign someone in. Only a client InternetData registered, such as its CLI, can use the
+/// device flow. Any other app uses the authorization code flow, and its client ID is the https URL
+/// of a client metadata document it serves, or the ID that registering returns.</para>
 /// </remarks>
 public sealed class OauthApi
 {

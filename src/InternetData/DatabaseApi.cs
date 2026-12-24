@@ -5,7 +5,8 @@ namespace InternetData;
 /// <see cref="InternetDataClient.Database"/>.
 /// </summary>
 /// <remarks>
-/// Access is granted by contract rather than self-serve, so every method here answers
+/// Access is granted by contract rather than self-serve, though every organization holds the Open
+/// databases from the start, so every method here answers
 /// <see cref="ErrorKind.Unauthorized"/> for a key without the <c>db.download</c> scope. Named
 /// <c>DatabaseApi</c> rather than <c>Database</c> because that is already the shape of one database
 /// family, and it is what the other InternetData SDKs call this type.
