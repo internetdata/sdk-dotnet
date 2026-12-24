@@ -434,10 +434,12 @@ public sealed class OauthApi
             throw refusal;
         }
         // Anything else is classified, and retried, exactly as a generated call's failure is.
+        // As received: the validating enumerator drops a value .NET cannot parse, a bad Retry-After among
+        // them, which is then read as none at all.
         var headers = new Dictionary<string, IEnumerable<string>>();
-        foreach (var header in response.Headers.Concat(response.Content.Headers))
+        foreach (var header in response.Headers.NonValidated.Concat(response.Content.Headers.NonValidated))
         {
-            headers[header.Key] = header.Value;
+            headers[header.Key] = header.Value.ToArray();
         }
         throw new WireException("the authorization server refused the request", status, body, headers, null);
     }
