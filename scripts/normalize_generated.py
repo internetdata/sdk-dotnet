@@ -14,6 +14,7 @@ Run from scripts/generate.sh, right after generating, so regeneration stays
 byte-stable.
 """
 
+import os
 import re
 import sys
 
@@ -56,7 +57,7 @@ INTERNAL_TYPES = [
     "DbNotFoundErrorRc",
     # The IAM surface and the OAuth request and error bodies. The joined spec carries them, but
     # nothing here wraps IAM and client.Oauth builds its own requests and reads its own errors, so
-    # a public class would be API nobody calls that only a major could take back. The three OAuth
+    # a public class would be API nobody calls that only a major could take back. The four OAuth
     # answers client.Oauth returns stay public.
     "AccountRc",
     "Identity",
@@ -77,10 +78,11 @@ INTERNAL_TYPES = [
     "Code_challenge_method",
 ]
 
-# The spec's one csvgz/mmdb enum is reached from three places, and an inline
-# enum gets a name per place, so the generator emits three copies of it. They
-# are folded into the single DatabaseFormat a caller passes to the download and
-# checksum methods and reads back off DatabaseVersion.Formats.
+# What a generated type is renamed to. The spec's one csvgz/mmdb enum is reached
+# from three places, and an inline enum gets a name per place, so the generator
+# emits three copies of it, folded into the single DatabaseFormat a caller passes
+# to the download and checksum methods and reads back off DatabaseVersion.Formats.
+# The last two only give a type a better name.
 TYPE_RENAMES = {
     "Format": "DatabaseFormat",
     "Formats": "DatabaseFormat",
@@ -425,6 +427,56 @@ def hide_wire_types(src):
     return src, hidden
 
 
+# Public types no public call takes or returns. Hiding one is a breaking change, so each stays until a
+# major, and no other may join them.
+UNREACHED_TYPES = [
+    "AccountCredential",
+    "AccountCredentialKind",
+    "AccountOrgMembers",
+    "AccountOrgMember",
+    "ClientRegistrationRequest",
+]
+
+TYPE_DECLARATION = re.compile(
+    r"^[ \t]*(public|internal) (?:(?:sealed|partial|abstract|static) )*(?:class|enum|record|struct) ([A-Za-z_]\w*)([^\n{]*)", re.M)
+
+
+def handwritten_signatures() -> str:
+    """Every public signature of the hand-written sources, which is where a public call starts."""
+    library = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "InternetData")
+    signatures = []
+    for folder, subfolders, names in os.walk(library):
+        subfolders[:] = [d for d in subfolders if d not in ("bin", "obj", "Generated")]
+        for name in names:
+            if not name.endswith(".cs"):
+                continue
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                code = re.sub(r"//[^\n]*", "", f.read())
+            signatures += re.findall(r"\bpublic\b[^{;=]*", code)
+    return "\n".join(signatures)
+
+
+def unreached_types(src, roots) -> list:
+    """The public generated types no chain of public members leads to from a hand-written signature."""
+    declared = list(TYPE_DECLARATION.finditer(src))
+    bodies = {}
+    for i, m in enumerate(declared):
+        if m.group(1) != "public":
+            continue
+        # Up to the next type of any visibility, so an internal type's members count for nothing.
+        end = declared[i + 1].start() if i + 1 < len(declared) else len(src)
+        members = re.findall(r"^[ \t]*public (?!partial class|enum)([^\n{(=]*)", src[m.end():end], re.M)
+        bodies[m.group(2)] = m.group(3) + " " + " ".join(members)
+    reached = set()
+    pending = [roots]
+    while pending:
+        for word in re.findall(r"[A-Za-z_]\w*", pending.pop()):
+            if word in bodies and word not in reached:
+                reached.add(word)
+                pending.append(bodies[word])
+    return sorted(set(bodies) - reached)
+
+
 def check(src) -> int:
     """Refuses to leave behind the defects this script exists to remove."""
     bad = []
@@ -451,6 +503,9 @@ def check(src) -> int:
         bad.append("a response's headers are copied through the validating enumerator")
     if re.search(r"\[System\.Obsolete\]", src):
         bad.append("a deprecated member names no replacement")
+    for name in unreached_types(src, handwritten_signatures()):
+        if name not in UNREACHED_TYPES:
+            bad.append(f"no public call reaches the public type {name}: add it to INTERNAL_TYPES")
     for line in bad:
         print(f"NORMALIZE FAILED: {line}", file=sys.stderr)
     return 1 if bad else 0
