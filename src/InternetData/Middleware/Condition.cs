@@ -14,10 +14,13 @@ namespace InternetData.Middleware;
 /// API uses, so what you write here reads like what you get back:</para>
 /// <code>
 /// new Condition { ["location"] = new Condition { ["country"] = new[] { "CU", "IR", "KP" } } }
-/// new Condition { ["asn"] = new Condition { ["type"] = "hosting" } }
+/// new Condition { ["asn"] = new Condition { ["type"] = "education" } }
 /// new Condition { ["is_vpn"] = true, ["vpn"] = new Condition { ["provider"] = "nordvpn" } }
-/// new Condition { ["resproxy"] = new Condition { ["hits"] = Bound.Gte(5) } }
+/// new Condition { ["dcproxy"] = new Condition { ["hits"] = Bound.Gte(5) } }
 /// </code>
+/// <para>A rule on residential proxies or hosting also refuses people on iCloud Private Relay,
+/// Apple's service for iPhone and Mac users, whose addresses are often seen as both. Test
+/// <see cref="Result.IsRelay"/> first, in your own code, before acting on either.</para>
 /// <para>A value may be a scalar (equality, strings without regard to case), a collection meaning
 /// any-of, a <see cref="Bound"/> comparing a number, or a nested condition. A member set to
 /// <c>false</c> or <c>null</c> is ignored entirely - a condition states the positive signals you
