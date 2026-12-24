@@ -242,8 +242,11 @@ public class AnswerFormTests
         ["plan"] = new JsonObject { ["key"] = "free", ["name"] = "Free", ["tier"] = tier },
         ["usage"] = new JsonObject
         {
-            ["requests"] = 0, ["quota"] = 1000, ["hard_limit"] = null,
-            ["window_start"] = "2026-11-01T00:00:00Z", ["window_end"] = "2026-12-01T00:00:00Z",
+            ["requests"] = 0,
+            ["quota"] = 1000,
+            ["hard_limit"] = null,
+            ["window_start"] = "2026-11-01T00:00:00Z",
+            ["window_end"] = "2026-12-01T00:00:00Z",
         },
     }.ToJsonString();
 

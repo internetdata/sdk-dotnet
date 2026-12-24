@@ -378,8 +378,11 @@ public class OauthTests
         var waits = FakeClock(client.Oauth, stub);
         var device = new DeviceAuthorization
         {
-            DeviceCode = "mo_dc_poll", UserCode = "BCDF-GHJK", VerificationUri = "https://app.internetdata.io/device",
-            ExpiresIn = 60 * 86400, Interval = int.MaxValue,
+            DeviceCode = "mo_dc_poll",
+            UserCode = "BCDF-GHJK",
+            VerificationUri = "https://app.internetdata.io/device",
+            ExpiresIn = 60 * 86400,
+            Interval = int.MaxValue,
         };
 
         var error = await Outcome(() => client.Oauth.PollDeviceTokenAsync("internetdata-cli", device), stub);
@@ -404,8 +407,11 @@ public class OauthTests
         var waits = FakeClock(client.Oauth, stub, TimeSpan.FromMilliseconds(0.5));
         var device = new DeviceAuthorization
         {
-            DeviceCode = "mo_dc_poll", UserCode = "BCDF-GHJK", VerificationUri = "https://app.internetdata.io/device",
-            ExpiresIn = 3, Interval = interval,
+            DeviceCode = "mo_dc_poll",
+            UserCode = "BCDF-GHJK",
+            VerificationUri = "https://app.internetdata.io/device",
+            ExpiresIn = 3,
+            Interval = interval,
         };
 
         var error = await Outcome(() => client.Oauth.PollDeviceTokenAsync("internetdata-cli", device), stub);
@@ -426,8 +432,11 @@ public class OauthTests
         var waits = FakeClock(client.Oauth, stub);
         var device = new DeviceAuthorization
         {
-            DeviceCode = "mo_dc_poll", UserCode = "BCDF-GHJK", VerificationUri = "https://app.internetdata.io/device",
-            ExpiresIn = -3, Interval = 1,
+            DeviceCode = "mo_dc_poll",
+            UserCode = "BCDF-GHJK",
+            VerificationUri = "https://app.internetdata.io/device",
+            ExpiresIn = -3,
+            Interval = 1,
         };
 
         var error = await Outcome(() => client.Oauth.PollDeviceTokenAsync("internetdata-cli", device), stub);
@@ -446,8 +455,11 @@ public class OauthTests
         using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
         var device = new DeviceAuthorization
         {
-            DeviceCode = "mo_dc_poll", UserCode = "BCDF-GHJK", VerificationUri = "https://app.internetdata.io/device",
-            ExpiresIn = int.MaxValue, Interval = int.MaxValue,
+            DeviceCode = "mo_dc_poll",
+            UserCode = "BCDF-GHJK",
+            VerificationUri = "https://app.internetdata.io/device",
+            ExpiresIn = int.MaxValue,
+            Interval = int.MaxValue,
         };
 
         var call = client.Oauth.PollDeviceTokenAsync("internetdata-cli", device, cancel.Token);

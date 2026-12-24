@@ -70,8 +70,13 @@ public class IspproxyTests
         body["ispproxy"]!["last_seen"] = "2026-11-15";
         body["dcproxy"] = new JsonObject
         {
-            ["provider"] = "x", ["provider_name"] = "X", ["first_seen"] = "2026-08-04", ["last_seen"] = "2026-11-15",
-            ["hits"] = 1, ["hits_days_pct"] = 1, ["providers_num"] = 1,
+            ["provider"] = "x",
+            ["provider_name"] = "X",
+            ["first_seen"] = "2026-08-04",
+            ["last_seen"] = "2026-11-15",
+            ["hits"] = 1,
+            ["hits_days_pct"] = 1,
+            ["providers_num"] = 1,
         };
 
         var result = await Read("lookup", body);
