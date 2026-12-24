@@ -66,11 +66,11 @@ public class IspproxyTests
     public async Task TheDatesAreReadAsServedBesideADatacenterProxys()
     {
         var body = Served(isIspproxy: true);
-        body["ispproxy"]!["first_seen"] = "yesterday";
-        body["ispproxy"]!["last_seen"] = "2026-13-45";
+        body["ispproxy"]!["first_seen"] = "2026-08-04";
+        body["ispproxy"]!["last_seen"] = "2026-11-15";
         body["dcproxy"] = new JsonObject
         {
-            ["provider"] = "x", ["provider_name"] = "X", ["first_seen"] = "yesterday", ["last_seen"] = "2026-13-45",
+            ["provider"] = "x", ["provider_name"] = "X", ["first_seen"] = "2026-08-04", ["last_seen"] = "2026-11-15",
             ["hits"] = 1, ["hits_days_pct"] = 1, ["providers_num"] = 1,
         };
 
@@ -78,7 +78,7 @@ public class IspproxyTests
 
         Assert.Equal(result.Dcproxy!.FirstSeen, result.Ispproxy!.FirstSeen);
         Assert.Equal(result.Dcproxy.LastSeen, result.Ispproxy.LastSeen);
-        Assert.Equal("2026-13-45", result.Ispproxy.LastSeen);
+        Assert.Equal("2026-11-15", result.Ispproxy.LastSeen);
     }
 
     [Theory]
