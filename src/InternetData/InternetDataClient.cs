@@ -829,11 +829,21 @@ public sealed class InternetDataClient : IDisposable
                 answers[key] = BatchResult.Failed(Wire.FromEntry(failed.Status, failed.Error));
                 continue;
             }
+            if ((Unreadable(body.Results, ip) ?? Unreadable(body.Errors, ip)) is { } why)
+            {
+                answers[key] = BatchResult.Failed(new InternetDataException(
+                    ErrorKind.ServerError, $"the batch answer's entry for {ip} could not be read: {why}", 200, null, null));
+                continue;
+            }
             answers[key] = BatchResult.Failed(new InternetDataException(
                 ErrorKind.ServerError, $"the batch answer did not include {ip}", 200, null, null));
         }
         return answers;
     }
+
+    // Why a batch entry for this address could not be read, or null when nothing says it could not.
+    private static string? Unreadable<T>(IDictionary<string, T> map, string ip)
+        => map is EntryMap<T> read && read.Unreadable.TryGetValue(ip, out var why) ? why : null;
 
     /// <summary>Releases the cache, and the <see cref="HttpClient"/> if this client created it.</summary>
     public void Dispose()
