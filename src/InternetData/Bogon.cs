@@ -47,7 +47,9 @@ public static class Bogon
             return false;
         }
 
-        if (!IPAddress.TryParse(ip, out var v4) || v4.AddressFamily != AddressFamily.InterNetwork)
+        // Four decimal octets alone: the parser also takes `10.1`, `9009`, a hexadecimal octet and a
+        // space or a newline around an address, none of which is one.
+        if (!InternetDataClient.IsAddress(ip) || !IPAddress.TryParse(ip, out var v4))
         {
             return false;
         }
