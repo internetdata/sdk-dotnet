@@ -375,6 +375,7 @@ public class MiddlewareTests
         var core = new Core<Req>(
             new MiddlewareOptions<Req>
             {
+                ApiKey = "k",
                 BlockCondition = new[] { new Condition { ["is_vpn"] = true } },
                 OnWarn = warnings.Add,
             },
