@@ -16,8 +16,15 @@ public class DayMemberTests
 
     public static TheoryData<string> NotADay() =>
     [
-        "x", "yesterday", "2026-13-45", "2026-02-30", "2026-11-15T10:00:00Z", "2026-11-15+05",
-        "2026-11-15\n", "٢026-11-15", "",
+        "x",
+        "yesterday",
+        "2026-13-45",
+        "2026-02-30",
+        "2026-11-15T10:00:00Z",
+        "2026-11-15+05",
+        "2026-11-15\n",
+        "٢026-11-15",
+        "",
     ];
 
     [Theory]
@@ -67,6 +74,8 @@ public class DayMemberTests
                     .Cast<System.Text.Json.Serialization.JsonPropertyNameAttribute>()
                     .SingleOrDefault()?.Name)))
             .Where(member => member.name is "first_seen" or "last_seen")
+            // A domain's web page is the one the spec gives no `format: date`: its day may be empty.
+            .Where(member => member.type != typeof(DomainWeb))
             .Select(member => $"{member.type.Name}.{member.name}")
             .Order()
             .ToList();
