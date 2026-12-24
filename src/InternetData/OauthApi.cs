@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Text.Json.Nodes;
 
 namespace InternetData;
@@ -29,6 +30,9 @@ namespace InternetData;
 /// </remarks>
 public sealed class OauthApi
 {
+    // The resolver is named because a trimmed app turns the default one off.
+    private static readonly JsonSerializerOptions Reading = new() { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+
     private const string DeviceCodeGrant = "urn:ietf:params:oauth:grant-type:device_code";
 
     /// <summary>The only PKCE method the server accepts.</summary>
@@ -216,7 +220,8 @@ public sealed class OauthApi
         for (var i = 0; i < redirectUris.Count; i++)
         {
             var name = $"redirectUris[{i}]";
-            uris.Add(Utf8(Required(redirectUris[i], name), name));
+            // As a node: Add<string> asks the default options for its type, which a trimmed app lacks.
+            uris.Add((JsonNode?)JsonValue.Create(Utf8(Required(redirectUris[i], name), name)));
         }
         var body = new JsonObject { ["redirect_uris"] = uris };
         if (options?.ClientName is { Length: > 0 } clientName)
@@ -532,7 +537,7 @@ public sealed class OauthApi
                 && required.All(name => root.TryGetProperty(name, out var value)
                     && value.ValueKind != JsonValueKind.Null)
                 && !HoldsNullEntry(root)
-                && root.Deserialize<T>() is { } decoded)
+                && root.Deserialize<T>(Reading) is { } decoded)
             {
                 return decoded;
             }

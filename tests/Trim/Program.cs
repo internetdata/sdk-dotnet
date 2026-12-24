@@ -12,13 +12,31 @@ var body = corpus.GetProperty("lookup").EnumerateArray()
     .Single(c => c.GetProperty("name").GetString() == "paid-every-detail")
     .GetProperty("body").GetRawText();
 var ip = JsonDocument.Parse(body).RootElement.GetProperty("ip").GetString()!;
+var oauth = corpus.GetProperty("oauth").GetProperty("responses");
+string Served(string name) => oauth.GetProperty(name)[0].GetProperty("body").GetRawText();
+var routes = new Dictionary<string, string>
+{
+    ["/.well-known/oauth-authorization-server"] = Served("metadata"),
+    ["/oauth/device_authorization"] = Served("deviceAuthorization"),
+    ["/oauth/token"] = Served("token"),
+    ["/oauth/register"] = """{"client_id":"registered","client_id_issued_at":1,"client_name":"app","redirect_uris":["https://app.example.test/callback"],"token_endpoint_auth_method":"none"}""",
+    ["/batch"] = "{\"results\":{\"" + ip + "\":" + body + "},\"errors\":{}}",
+    ["/" + ip] = body,
+};
 using var client = new InternetDataClient(
-    new HttpClient(new Canned(ip, body)),
+    new HttpClient(new Canned(routes)),
     new InternetDataClientOptions { ApiKey = "k", CacheEnabled = false, Retries = 0 });
 
 Print(await client.LookupAsync(ip));
 var batch = (await client.LookupBatchAsync(new[] { ip }))[ip];
 Print(batch.Result ?? throw new InvalidOperationException($"the batch failed: {batch.Error?.Message}"));
+
+// OAuth's calls build and read their own JSON.
+var metadata = await client.Oauth.MetadataAsync();
+var registered = await client.Oauth.RegisterAsync(new[] { "https://app.example.test/callback" });
+var device = await client.Oauth.DeviceAuthorizationAsync("cli");
+var token = await client.Oauth.ExchangeRefreshTokenAsync("cli", "refresh");
+Console.WriteLine($"oauth {metadata.TokenEndpoint} {registered.ClientId} {device.UserCode} {token.AccessToken}");
 
 static void Print(Result r)
 {
@@ -32,18 +50,13 @@ static void Print(Result r)
     Console.WriteLine($"condition {Condition.Matches(new[] { here }, r)}");
 }
 
-internal sealed class Canned(string ip, string body) : HttpMessageHandler
+internal sealed class Canned(IReadOnlyDictionary<string, string> routes) : HttpMessageHandler
 {
     protected override Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
-    {
-        var answer = request.Method == HttpMethod.Post
-            ? $$"""{"results":{"{{ip}}":{{body}}},"errors":{}}"""
-            : body;
-        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent(answer, Encoding.UTF8, "application/json"),
+            Content = new StringContent(routes[request.RequestUri!.AbsolutePath], Encoding.UTF8, "application/json"),
             RequestMessage = request,
         });
-    }
 }
