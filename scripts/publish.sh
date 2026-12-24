@@ -8,9 +8,9 @@
 #   NUGET_API_KEY=... ./scripts/publish.sh            # build, test, pack, push
 #   NUGET_API_KEY=... DRY_RUN=1 ./scripts/publish.sh  # everything except the push
 #
-# nuget.org attaches a trusted-publishing policy to an EXISTING package, so the first release has
-# to use an API key from https://www.nuget.org/account/apikeys. After that the workflow can take
-# the OIDC path and the key can be revoked.
+# The release workflow publishes through a nuget.org trusted-publishing policy, which can push a
+# new package ID too. This script, with an API key from https://www.nuget.org/account/apikeys, is
+# for when that path fails.
 #
 # The SDK 10 image carries no .NET 8 runtime, so the net8.0 test binary is rolled forward onto the
 # runtime that IS there. That also exercises the library on the current LTS, which is where most

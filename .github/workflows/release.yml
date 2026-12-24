@@ -32,9 +32,8 @@ jobs:
           fi
       - run: dotnet test -c Release
       - run: dotnet pack src/InternetData/InternetData.csproj -c Release -o artifacts
-      # nuget.org attaches a trusted-publishing policy to an EXISTING package, so the first release
-      # goes out with the NUGET_API_KEY secret. Set the NUGET_USER variable once the policy exists
-      # and the secret can be deleted.
+      # With the NUGET_USER variable set, a nuget.org trusted-publishing policy pushes the package,
+      # a new package ID included. The NUGET_API_KEY secret is for when that path is not there.
       - uses: NuGet/login@v1
         id: oidc
         if: vars.NUGET_USER != ''

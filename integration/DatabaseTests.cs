@@ -16,10 +16,9 @@ public class DatabaseTests
 
     private static readonly DatabaseFormat Format = DatabaseFormat.Csvgz;
 
-    // 8 MiB against a database published in hundreds of bytes. Four orders of magnitude of
-    // headroom, so tripping it means the suite is pointed somewhere unintended, which is exactly
-    // when a transfer must not proceed. The catalog reaches 5.34 GiB, so the ceiling is not
-    // theoretical.
+    // The database is moved by name, and past this ceiling its file is not moved: either the suite
+    // is pointed somewhere unintended or the dataset has outgrown CI. The catalog reaches several
+    // GiB, so the ceiling is not theoretical.
     private const long Ceiling = 8 << 20;
 
     private static readonly SemaphoreSlim TransferLock = new(1, 1);
@@ -158,11 +157,7 @@ public class DatabaseTests
         }
     }
 
-    // Measured 2026-09-05, and the reason this asserts only the successful half: a gate refusal
-    // is recorded against no organization at all, so it never appears in that organization's own
-    // history however soon it is read. Asserting its presence would fail against the API as it
-    // stands; asserting its absence would pin behavior that contradicts the endpoint's own
-    // documentation.
+    // The transfers alone. A refusal is in this history too, so a test may assert one.
     [Fact]
     public async Task TheDownloadHistoryRecordsTheTransfersThisRunMade()
     {
