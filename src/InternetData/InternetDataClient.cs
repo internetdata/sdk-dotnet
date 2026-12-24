@@ -80,6 +80,35 @@ public sealed class InternetDataClient : IDisposable
     {
     }
 
+    /// <summary>The longest an answer stays cached, whatever longer TTL the client is given.</summary>
+    internal static readonly TimeSpan LongestCacheTtl = TimeSpan.FromDays(36_500);
+
+    // MemoryCache checks an entry's life only when an answer is stored, so a TTL of zero or below, or
+    // TimeSpan.MaxValue (past DateTimeOffset.MaxValue), would fail every lookup after its request and
+    // lose the answer, and a TTL under a millisecond would keep nothing. Both options are checked here
+    // instead, and Timeout.InfiniteTimeSpan, like any TTL past the longest, keeps an answer that long.
+    private static TimeSpan CacheTtlOf(TimeSpan ttl)
+    {
+        if (ttl == Timeout.InfiniteTimeSpan || ttl > LongestCacheTtl)
+        {
+            return LongestCacheTtl;
+        }
+        if (ttl < TimeSpan.FromMilliseconds(1))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(InternetDataClientOptions.CacheTtl), ttl,
+                "a cache TTL must be 1 ms or more, or Timeout.InfiniteTimeSpan");
+        }
+        return ttl;
+    }
+
+    // A size of 0 kept nothing, and MemoryCache refused a negative one naming its own `value`.
+    private static long CacheSizeOf(long size)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(size, 1, nameof(InternetDataClientOptions.CacheSize));
+        return size;
+    }
+
     // Trimmed, so a key read from a file loses its newline, and blanks alone are no key. A control
     // character left inside would fail every call, or go out on the wire through a handler that
     // passes it, and SocketsHttpHandler sends a header value as ASCII alone, so a key holding `é`
@@ -172,9 +201,9 @@ public sealed class InternetDataClient : IDisposable
         this.wire = new WireClient(http) { BaseUrl = baseUrl, ApiKey = ApiKeyOf(o.ApiKey) };
         this.retries = o.Retries;
         this.concurrency = o.Concurrency;
-        this.cacheTtl = o.CacheTtl;
+        this.cacheTtl = o.CacheEnabled ? CacheTtlOf(o.CacheTtl) : o.CacheTtl;
         this.cache = o.CacheEnabled
-            ? new MemoryCache(new MemoryCacheOptions { SizeLimit = o.CacheSize, Clock = o.CacheClock })
+            ? new MemoryCache(new MemoryCacheOptions { SizeLimit = CacheSizeOf(o.CacheSize), Clock = o.CacheClock })
             : null;
         this.Database = new DatabaseApi(this.wire, http, o.Retries, this.requestTimeout);
         this.Oauth = new OauthApi(http, OauthBaseOf(baseUrl), o.Retries, this.requestTimeout);
