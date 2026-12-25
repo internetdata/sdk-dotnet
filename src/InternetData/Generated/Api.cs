@@ -3126,7 +3126,7 @@ namespace InternetData
         /// <br/>and then answers as `GET /asn/{asn}` or `GET /domain/{domain}` would.
         /// </remarks>
         /// <param name="ip">The IPv4 or IPv6 address to look up.</param>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From the scale tier, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From the scale tier, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Nothing sent with a lookup feeds our data.</param>
         /// <returns>What each database says about the address, as much as your plan shows.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<LookupResponse> LookupIpAsync(string ip, string? user_agent)
@@ -3145,7 +3145,7 @@ namespace InternetData
         /// <br/>and then answers as `GET /asn/{asn}` or `GET /domain/{domain}` would.
         /// </remarks>
         /// <param name="ip">The IPv4 or IPv6 address to look up.</param>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From the scale tier, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From the scale tier, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Nothing sent with a lookup feeds our data.</param>
         /// <returns>What each database says about the address, as much as your plan shows.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<LookupResponse> LookupIpAsync(string ip, string? user_agent, System.Threading.CancellationToken cancellationToken)
@@ -3282,7 +3282,7 @@ namespace InternetData
         /// The address you are calling from, answered as `GET /{ip}` would answer it, and charged as
         /// <br/>that lookup is.
         /// </remarks>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From the scale tier, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From the scale tier, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Nothing sent with a lookup feeds our data.</param>
         /// <returns>The lookup of your own address.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<LookupResponse> LookupMyIpAsync(string? user_agent)
@@ -3298,7 +3298,7 @@ namespace InternetData
         /// The address you are calling from, answered as `GET /{ip}` would answer it, and charged as
         /// <br/>that lookup is.
         /// </remarks>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From the scale tier, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From the scale tier, the answer then carries `user_agent`, the agent it names and whether this address bears that out. Nothing sent with a lookup feeds our data.</param>
         /// <returns>The lookup of your own address.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<LookupResponse> LookupMyIpAsync(string? user_agent, System.Threading.CancellationToken cancellationToken)
@@ -8304,7 +8304,7 @@ namespace InternetData
         public System.Collections.Generic.IReadOnlyList<string>? Domains { get; set; } = default!;
 
         /// <summary>
-        /// Each address's `User-Agent`, keyed by the string it is sent as in `ips`. From the scale tier, that address's answer then carries `user_agent`, as a single lookup's does. Never kept.
+        /// Each address's `User-Agent`, keyed by the string it is sent as in `ips`. From the scale tier, that address's answer then carries `user_agent`, as a single lookup's does. Nothing sent with a lookup feeds our data.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("user_agents")]
         public System.Collections.Generic.IDictionary<string, string>? UserAgents { get; set; } = default!;
