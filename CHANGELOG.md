@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.7.0 - 2026-12-25
+
+### Features
+
+- Middleware: say when a crawler's agent was withheld from the lookup ([`95ea08e`](https://github.com/internetdata/sdk-dotnet/commit/95ea08ec5445d7ea8385dc022a3abc675e940dac))
+
+### Fixes
+
+- Report a value too long for a URL as a BadRequest, with nothing sent ([`72ff8a1`](https://github.com/internetdata/sdk-dotnet/commit/72ff8a113b2aa4e1aac185448ea4cfca137ea1a7))
+- Middleware: recognize seven more crawlers ([`77803ae`](https://github.com/internetdata/sdk-dotnet/commit/77803ae19212a7ec8baea2abb65cb7a49e6166d0))
+
 ## 4.6.1 - 2026-12-24
 
 ### Fixes
