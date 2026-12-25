@@ -103,7 +103,8 @@ public class MiddlewareOptions<TRequest>
     /// other agent, or none, is not sent, since its verdict could only be <c>Not_bot</c>. One
     /// address is looked up with at most <see cref="CrawlerAgents.MaxAgentsPerAddress"/> crawler
     /// agents an hour: past those its lookup sends none, and a request passes as a crawler only
-    /// where the answer's <c>Bot.Verified</c> is true. The verdict needs a paid plan that includes it: a
+    /// where the answer's <c>Bot.Verified</c> is true. <see cref="Lookup.AgentWithheld"/> says when a
+    /// crawler's agent was not sent. The verdict needs a paid plan that includes it: a
     /// key on any other plan is never answered one, so nothing is let through and
     /// <see cref="OnMissingField"/> says so once. A condition naming <c>user_agent</c>
     /// (<c>{ "user_agent": { "verdict": "spoofed" } }</c>) can match only with this on.
@@ -225,11 +226,14 @@ public sealed class Core<TRequest>
         // looked up with at most MaxAgentsPerAddress of them an hour. Only a public address is
         // remembered, under its one text: a bogon is answered here, and anything else a header
         // holds, a zone included, would take a record of its own.
-        var header = options.AllowBots && userAgent is not null ? CrawlerAgents.Cut(userAgent.Trim()) : null;
+        var whole = options.AllowBots ? userAgent?.Trim() : null;
+        var header = whole is null ? null : CrawlerAgents.Cut(whole);
         var crawler = !string.IsNullOrEmpty(header) && CrawlerAgents.NamesCrawler(header);
-        var agent = crawler && InternetDataClient.IsAddress(ip) && !Bogon.IsBogon(ip)
-            ? AgentsOf().Claim(Bogon.Canonical(Bogon.Unmapped(ip)), header!)
-            : null;
+        // The cut can take a crawler's name, so the whole agent is read only where it dropped some.
+        var claimed = crawler || (header?.Length < whole?.Length && CrawlerAgents.NamesCrawler(whole));
+        var judgeable = claimed && InternetDataClient.IsAddress(ip) && !Bogon.IsBogon(ip);
+        var agent = crawler && judgeable ? AgentsOf().Claim(Bogon.Canonical(Bogon.Unmapped(ip)), header!) : null;
+        var withheld = judgeable && agent is null;
         Result result;
         try
         {
@@ -239,7 +243,7 @@ public sealed class Core<TRequest>
         catch (InternetDataException e)
         {
             ReportFailure(e);
-            return new Lookup(options.FailClosed, ip, null, e);
+            return new Lookup(options.FailClosed, ip, null, e) { AgentWithheld = withheld };
         }
         if (condition is not null)
         {
@@ -256,7 +260,10 @@ public sealed class Core<TRequest>
             ? result.Bot?.Verified == true
             : result.UserAgent?.Verdict == Verdict.Verified);
         return new Lookup(
-            condition is not null && !verified && Condition.Matches(condition, result), ip, result, null);
+            condition is not null && !verified && Condition.Matches(condition, result), ip, result, null)
+        {
+            AgentWithheld = withheld,
+        };
     }
 
     private AgentMemory AgentsOf()
