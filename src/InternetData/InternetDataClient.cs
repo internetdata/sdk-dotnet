@@ -488,7 +488,8 @@ public sealed class InternetDataClient : IDisposable
     /// and not part of a batch.
     /// </remarks>
     /// <exception cref="InternetDataException">
-    /// The lookup failed. Read <see cref="InternetDataException.Kind"/>.
+    /// The lookup failed. Read <see cref="InternetDataException.Kind"/>. An empty or blank domain,
+    /// <c>.</c> and <c>..</c> are refused as <see cref="ErrorKind.BadRequest"/> before any request.
     /// </exception>
     /// <exception cref="CappedAnswerException{TAnswer}">
     /// The answer carries <c>cap_reached</c> true (none does today). Its
@@ -499,6 +500,11 @@ public sealed class InternetDataClient : IDisposable
     {
         ArgumentNullException.ThrowIfNull(domain);
         RefuseAgent(options, nameof(LookupDomainAsync));
+        // `.` and `..` are resolved out of a URL's path, so `..` asked the API's front page.
+        if (string.IsNullOrWhiteSpace(domain) || domain is "." or "..")
+        {
+            throw new InternetDataException(ErrorKind.BadRequest, "not a domain name");
+        }
         var answer = await Wire.ExecuteAsync(
             Wire.CheckRetries(options?.Retries) ?? retries,
             Wire.TimeoutFor(options?.RequestTimeout, requestTimeout),
