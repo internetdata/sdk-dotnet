@@ -2,6 +2,25 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.8.0 - 2026-12-26
+
+### Features
+
+- Take API spec 2026.12.25: a place's region and how exact its point is ([`cbcbb19`](https://github.com/internetdata/sdk-dotnet/commit/cbcbb191dcc481d495b803782c200caf0d71397f))
+- Middleware: log a wrong base URL, which answers every lookup with a 404 ([`66a3843`](https://github.com/internetdata/sdk-dotnet/commit/66a384323289c951819674a1a6a59ec0ec44f92d))
+
+### Fixes
+
+- LookupAsync: refuse text that is no IP address without repeating it ([`528df7d`](https://github.com/internetdata/sdk-dotnet/commit/528df7da68700fb2018c2b797cfffe0b58e810a5))
+- Refuse a lookup, AS or domain answer holding a null where the API sends none ([`968dcd7`](https://github.com/internetdata/sdk-dotnet/commit/968dcd7945b57bf98c2069ce7f295fb6358aa434))
+- Read a well-formed answer under any 2xx, not the documented 200 alone ([`5640cf2`](https://github.com/internetdata/sdk-dotnet/commit/5640cf21ceca4c234499497e9406a49c51a4170a))
+- LookupDomainAsync: refuse ".", ".." and a blank domain with nothing sent ([`0dbbdcb`](https://github.com/internetdata/sdk-dotnet/commit/0dbbdcbe301563ecf72ced0d523855b069c6114e))
+- IsBogon: an address with an empty zone is no address ([`71babc7`](https://github.com/internetdata/sdk-dotnet/commit/71babc7f6fbbc51eb2903d2165fa66d2681b109f))
+- Refuse a BaseUrl no request can be built from when the client is built ([`153282f`](https://github.com/internetdata/sdk-dotnet/commit/153282f174cf33a47fa47fe5346d6c02176d4d74))
+- AuthorizationUrl: leave out a user and password held in the base URL ([`83ddcb5`](https://github.com/internetdata/sdk-dotnet/commit/83ddcb52557a770ffecf04ddcc168cb20252d8d0))
+- Downloads: report a link that cannot be fetched, or a cut transfer, as InternetDataException ([`b7a29cc`](https://github.com/internetdata/sdk-dotnet/commit/b7a29cc7dfc5f781ce8b17d123d9f10b81c68351))
+- Middleware: recognize eight more crawlers ([`c226a7f`](https://github.com/internetdata/sdk-dotnet/commit/c226a7f36dcbcf630f246cc3705d78a6813f10c2))
+
 ## 4.7.0 - 2026-12-25
 
 ### Features
