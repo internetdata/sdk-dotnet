@@ -537,17 +537,35 @@ internal partial class WireClient
         [typeof(Asn)] = ["country", "rpki_status"],
     };
 
-    // Members the spec leaves optional that an answer may lack and never carries as null: the eight
-    // flags, the AS's `type`, and the answer's `company` and `abuse`. A member left out reads null,
-    // as every optional member does, and a present null is refused as an answer this client cannot
-    // read, as it was while these held their non-optional types. A present Company or AbuseContact
-    // must carry its own required members (the table above).
-    internal static readonly IReadOnlyDictionary<Type, string[]> OptionalNeverNull = new Dictionary<Type, string[]>
+    // Every type a lookup's, an AS's or a domain's answer reaches. The spec marks no member of one
+    // nullable but the two below, so a null anywhere else, at any depth, is no answer this client can
+    // read. A member left out reads null, as every optional member does.
+    private static readonly HashSet<Type> LookupTypes = TypesReachedFrom(
+        typeof(LookupResponse), typeof(AsnLookupResponse), typeof(DomainLookupResponse));
+
+    // A place that moves has no point.
+    private static readonly IReadOnlyDictionary<Type, string[]> MayBeNull = new Dictionary<Type, string[]>
     {
-        [typeof(LookupResponse)] = ["is_bot", "is_carrier", "is_satellite", "is_ssh", "is_smtp", "is_web",
-            "is_dns_resolver", "is_bittorrent", "company", "abuse"],
-        [typeof(Asn)] = ["type"],
+        [typeof(PlaceDetail)] = ["latitude", "longitude"],
     };
+
+    private static HashSet<Type> TypesReachedFrom(params Type[] answers)
+    {
+        var reached = new HashSet<Type>();
+        var pending = new Stack<Type>(answers);
+        while (pending.TryPop(out var type))
+        {
+            if (type.IsGenericType)
+            {
+                Array.ForEach(type.GetGenericArguments(), pending.Push);
+            }
+            else if (type.Assembly == typeof(WireClient).Assembly && type.IsClass && reached.Add(type))
+            {
+                Array.ForEach(type.GetProperties(), property => pending.Push(property.PropertyType));
+            }
+        }
+        return reached;
+    }
 
     internal static readonly HashSet<string> EnvelopeMembers = ["databases", "downloads", "checksums"];
 
@@ -591,7 +609,8 @@ internal partial class WireClient
             return;
         }
         var members = AnswerMembers.TryGetValue(info.Type, out var named) ? named : [];
-        var neverNull = OptionalNeverNull.TryGetValue(info.Type, out var optional) ? optional : [];
+        var lookup = LookupTypes.Contains(info.Type);
+        var mayBeNull = MayBeNull.TryGetValue(info.Type, out var points) ? points : [];
         var nullability = new NullabilityInfoContext();
         foreach (var property in info.Properties)
         {
@@ -624,8 +643,10 @@ internal partial class WireClient
                 property.Set = (target, value) => setSample(target, SampleRows(value));
             }
             var name = property.Name;
-            if (neverNull.Contains(name) && property.Set is { } served)
+            // A member the API added later is kept as it came, so it is not judged.
+            if (lookup && !mayBeNull.Contains(name) && !property.IsExtensionData && property.Set is { } served)
             {
+                property.IsRequired |= members.Contains(name);
                 property.Set = (target, value) => served(target, NotNull(value, name));
                 continue;
             }
