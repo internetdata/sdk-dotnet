@@ -53,13 +53,16 @@ public sealed class OauthApi
 
     private readonly HttpClient http;
     private readonly string baseUrl;
+    // Where AuthorizationUrl sends a person's browser, which never carries a login.
+    private readonly string browserBaseUrl;
     private readonly int retries;
     private readonly TimeSpan? timeout;
 
-    internal OauthApi(HttpClient http, string baseUrl, int retries, TimeSpan? timeout)
+    internal OauthApi(HttpClient http, string baseUrl, string browserBaseUrl, int retries, TimeSpan? timeout)
     {
         this.http = http;
         this.baseUrl = baseUrl;
+        this.browserBaseUrl = browserBaseUrl;
         this.retries = retries;
         this.timeout = timeout;
     }
@@ -245,7 +248,8 @@ public sealed class OauthApi
     /// Once they decide, the server redirects to <paramref name="redirectUri"/> with a <c>code</c> for
     /// <see cref="ExchangeAuthorizationCodeAsync(string, string, string, string, CancellationToken)"/>
     /// and the <c>state</c> given here, or with an <c>error</c>. Every value is percent-encoded over
-    /// UTF-8, leaving only <c>A-Z a-z 0-9 - . _ ~</c> literal.
+    /// UTF-8, leaving only <c>A-Z a-z 0-9 - . _ ~</c> literal. A user and password in the client's
+    /// base URL are left out of it.
     /// </remarks>
     /// <param name="clientId">The client ID.</param>
     /// <param name="redirectUri">Where the server sends the person back.</param>
@@ -269,7 +273,7 @@ public sealed class OauthApi
                 AppendParameter(query, name, value);
             }
         }
-        return $"{baseUrl}/oauth/authorize?{query}";
+        return $"{browserBaseUrl}/oauth/authorize?{query}";
     }
 
     /// <summary>Exchange the code a sign-in's redirect brought back for tokens, once.</summary>

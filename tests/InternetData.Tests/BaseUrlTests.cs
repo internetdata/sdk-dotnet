@@ -70,6 +70,21 @@ public class BaseUrlTests
         Assert.Equal(path, Assert.Single(handler.Calls));
     }
 
+    // The link is for a person's browser, so a login in the base URL never goes into it.
+    [Theory]
+    [InlineData("http://user:SECRET@127.0.0.1:8080", "http://127.0.0.1:8080/oauth/authorize?")]
+    [InlineData("http://SECRET@origin.test/prefix", "http://origin.test/prefix/oauth/authorize?")]
+    [InlineData("https://user:SE CRET@api.internetdata.io", "https://internetdata.io/oauth/authorize?")]
+    [InlineData("https://origin.test/a@b", "https://origin.test/a@b/oauth/authorize?")]
+    public void ALoginInTheBaseUrlStaysOutOfTheAuthorizationUrl(string baseUrl, string starts)
+    {
+        using var client = new InternetDataClient(new InternetDataClientOptions { BaseUrl = baseUrl });
+
+        var url = client.Oauth.AuthorizationUrl("id", "http://127.0.0.1/callback", client.Oauth.CreatePkce().Challenge);
+
+        Assert.StartsWith(starts, url, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("localhost:8080")]

@@ -154,6 +154,19 @@ public sealed class InternetDataClient : IDisposable
         return baseUrl;
     }
 
+    // The URL less any `user:password@` before its host.
+    private static string WithoutLogin(string url)
+    {
+        var host = url.IndexOf("://", StringComparison.Ordinal) + 3;
+        if (host < 3)
+        {
+            return url;
+        }
+        var end = url.IndexOfAny(['/', '\\', '?', '#'], host);
+        var at = url[host..(end < 0 ? url.Length : end)].LastIndexOf('@');
+        return at < 0 ? url : url.Remove(host, at + 1);
+    }
+
     // The spellings the API reads as an address: four decimal octets with no leading zero, or IPv6
     // with no zone, brackets or port. It refuses every other one, `1.2.3`, `010.0.0.1` and
     // `fe80::1%eth0` among them, and reads `AS15169` and `example.com` as an AS and a domain.
@@ -228,7 +241,8 @@ public sealed class InternetDataClient : IDisposable
             ? new MemoryCache(new MemoryCacheOptions { SizeLimit = CacheSizeOf(o.CacheSize), Clock = o.CacheClock })
             : null;
         this.Database = new DatabaseApi(this.wire, http, o.Retries, this.requestTimeout);
-        this.Oauth = new OauthApi(http, OauthBaseOf(baseUrl), o.Retries, this.requestTimeout);
+        this.Oauth = new OauthApi(
+            http, OauthBaseOf(baseUrl), OauthBaseOf(WithoutLogin(baseUrl)), o.Retries, this.requestTimeout);
     }
 
     /// <summary>
