@@ -211,6 +211,11 @@ BARE_OBSOLETE = re.compile(
 )
 
 
+# NSwag reads an answer under the documented status alone, so a 201 where a 200 is documented was
+# refused as unexpected, however well formed.
+ONLY_200 = re.compile(r"if \(status_ == 200\)\n")
+
+
 def main() -> int:
     path = sys.argv[1]
     with open(path, encoding="utf-8") as f:
@@ -226,6 +231,7 @@ def main() -> int:
     src, members = fix_enum_member_names(src)
     src, opened = open_answer_enums(src)
     src, raw = RESPONSE_HEADERS.subn("foreach (var item_ in response_.Headers.NonValidated)\n", src)
+    src, any_2xx = ONLY_200.subn("if (status_ >= 200 && status_ < 300)\n", src)
 
     with open(path, "w", encoding="utf-8") as f:
         f.write(src)
@@ -241,6 +247,7 @@ def main() -> int:
     print(f"  {len(renamed)} properties, {len(retyped)} types renamed, "
           f"{folded} duplicate enums folded, {len(hidden)} hidden, {members} enum members retagged, "
           f"{len(opened)} answer enums opened, {raw} header copies left unparsed, "
+          f"{any_2xx} answers read under any 2xx, "
           f"{deprecated} deprecated members naming their replacement")
 
     return check(src)
@@ -501,6 +508,8 @@ def check(src) -> int:
         bad.append("an AS number is still a 32-bit int")
     if RESPONSE_HEADERS.search(src):
         bad.append("a response's headers are copied through the validating enumerator")
+    if ONLY_200.search(src):
+        bad.append("an answer is refused under a 2xx other than 200")
     if re.search(r"\[System\.Obsolete\]", src):
         bad.append("a deprecated member names no replacement")
     for name in unreached_types(src, handwritten_signatures()):
