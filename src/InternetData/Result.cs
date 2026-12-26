@@ -340,10 +340,10 @@ public sealed class Result
     public BitTorrentDetail? Bittorrent => raw.Bittorrent;
 
     /// <summary>
-    /// The place the range serves: its kind, name, brand, city, country, IATA code and confidence, and
-    /// its own <see cref="PlaceDetail.Latitude"/> and <see cref="PlaceDetail.Longitude"/>, which are
-    /// null where they are not known. Empty when <see cref="IsPlace"/> is false. On a paid plan that
-    /// includes it.
+    /// The place the range serves: its kind, name, brand, city, region, country, IATA code and
+    /// confidence, and its <see cref="PlaceDetail.Latitude"/> and <see cref="PlaceDetail.Longitude"/>,
+    /// as exact as <see cref="PlaceDetail.CoordPrecision"/> says and null for a place that moves.
+    /// Empty when <see cref="IsPlace"/> is false. On a paid plan that includes it.
     /// </summary>
     public PlaceDetail? Place => raw.Place;
 

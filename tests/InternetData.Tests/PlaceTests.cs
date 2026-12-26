@@ -62,14 +62,16 @@ public class PlaceTests
 
         Assert.True(result.IsPlace);
         Assert.Equal("airport", result.Place!.Category);
-        Assert.Equal("Heathrow Airport", result.Place.Name);
+        Assert.Equal("London Heathrow Airport", result.Place.Name);
         Assert.Equal("Heathrow Airport Holdings", result.Place.Brand);
-        Assert.Equal("West Drayton", result.Place.City);
+        Assert.Equal("London", result.Place.City);
+        Assert.Equal("England", result.Place.Region);
+        Assert.Equal("place", result.Place.CoordPrecision);
         Assert.Equal("GB", result.Place.Country);
         Assert.Equal("LHR", result.Place.Iata);
         Assert.Equal("medium", result.Place.Confidence);
-        Assert.Equal(51.4775, result.Place.Latitude);
-        Assert.Equal(-0.46139, result.Place.Longitude);
+        Assert.Equal(51.472, result.Place.Latitude);
+        Assert.Equal(-0.46145, result.Place.Longitude);
         Assert.Empty(result.Place.AdditionalProperties);
         // The location's own point stays beside it, as served.
         Assert.NotNull(result.Location.Latitude);
@@ -125,7 +127,7 @@ public class PlaceTests
 
         Assert.Null(result.Place!.Latitude);
         Assert.Null(result.Place.Longitude);
-        Assert.Equal("Heathrow Airport", result.Place.Name);
+        Assert.Equal("London Heathrow Airport", result.Place.Name);
     }
 
     [Theory]

@@ -6250,22 +6250,34 @@ namespace InternetData
         public string? Brand { get; set; } = default!;
 
         /// <summary>
-        /// The place's own latitude, `null` where it is not known. On the max tier.
+        /// The place's latitude, as exact as `coord_precision` says; `null` for a place that moves. On the max tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("latitude")]
         public double? Latitude { get; set; } = default!;
 
         /// <summary>
-        /// The place's own longitude, `null` where it is not known. On the max tier.
+        /// The place's longitude, as exact as `coord_precision` says; `null` for a place that moves. On the max tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("longitude")]
         public double? Longitude { get; set; } = default!;
+
+        /// <summary>
+        /// What `latitude` and `longitude` point at: `place`, the place itself; `address`, its street address; `postal_code` or `city`, the center of either. Empty for a place that moves. On the max tier.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("coord_precision")]
+        public string? CoordPrecision { get; set; } = default!;
 
         /// <summary>
         /// The place's city, or the range's where the place's is not known; empty for a place that moves.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("city")]
         public string? City { get; set; } = default!;
+
+        /// <summary>
+        /// The region (state or province) that city is in, empty where it has none or the place moves.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("region")]
+        public string? Region { get; set; } = default!;
 
         /// <summary>
         /// ISO 3166 country code of the place, or of the range where the place's is not known.

@@ -44,13 +44,13 @@ Console.WriteLine(result.Bot?.ProviderName);  // Google, for a crawler's address
 
 `IsIspproxy` and `Ispproxy` (`is_ispproxy` and `ispproxy` on the wire) are a paid plan's members too, where the plan includes them: an ISP proxy, a proxy server in a datacenter on address space an internet service provider registers or announces, so you can treat it apart from a datacenter proxy.
 
-`IsPlace` (`is_place`) says on a paid plan whether the address's range serves a place, such as an airport, a hotel or a campus, and `Place` (`place`) names it on a paid plan that includes it: `Category`, `Name`, `Brand`, `City`, `Country`, `Iata` and `Confidence`, and the place's own `Latitude` and `Longitude`, which are `null` where the API does not know them, never `0`.
+`IsPlace` (`is_place`) says on a paid plan whether the address's range serves a place, such as an airport, a hotel or a campus, and `Place` (`place`) names it on a paid plan that includes it: `Category`, `Name`, `Brand`, `City`, `Region`, `Country`, `Iata` and `Confidence`, and the place's `Latitude` and `Longitude`, as exact as `CoordPrecision` says (`place`, `address`, `postal_code` or `city`). A place that moves has no point: both are `null`, never `0`.
 
 ```csharp
 var result = await client.LookupAsync("37.218.227.5");
 Console.WriteLine(result.IsPlace);            // True, on a paid plan
 Console.WriteLine(result.Place?.Name);        // the place's name, on a paid plan that includes it
-Console.WriteLine(result.Place?.Latitude);    // a double, or null where the place's point is not known
+Console.WriteLine(result.Place?.Latitude);    // a double, or null for a place that moves
 ```
 
 ### When the quota is spent
