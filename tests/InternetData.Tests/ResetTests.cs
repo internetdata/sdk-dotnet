@@ -94,12 +94,12 @@ public class ResetTests
         Assert.Equal(ErrorKind.Network, lookup.Error?.Kind);
     }
 
-    // The transfer's own failures arrive as they happened, so a full disk never reads as the
-    // network: the file is asked for once, and nothing is left behind.
+    // A transfer cut off is a Network error, so a full disk never reads as one: the file is asked
+    // for once, and nothing is left behind.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task AResetWhileAFileIsTransferredStaysAnIOException(bool toPath)
+    public async Task AResetWhileAFileIsTransferredIsANetworkError(bool toPath)
     {
         using var origin = new ResettingOrigin(200, redirects: true);
         using var client = Client(origin);
@@ -109,9 +109,12 @@ public class ResetTests
         {
             var path = Path.Combine(folder.FullName, "database.csv.gz");
 
-            await Assert.ThrowsAnyAsync<IOException>(() => toPath
+            var error = await Assert.ThrowsAsync<InternetDataException>(() => toPath
                 ? client.Database.DownloadAsync("bogon_asn_v1", DatabaseFormat.Csvgz, path, cancel)
                 : client.Database.DownloadBytesAsync("bogon_asn_v1", DatabaseFormat.Csvgz, cancel));
+
+            Assert.Equal(ErrorKind.Network, error.Kind);
+            Assert.IsAssignableFrom<IOException>(error.InnerException);
 
             Assert.Empty(folder.GetFiles());
             // The link, then the file.

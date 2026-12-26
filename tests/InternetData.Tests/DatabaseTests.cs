@@ -627,7 +627,7 @@ public class DatabaseTests
             () => client.Database.DownloadAsync("bogon_ip_v1", DatabaseFormat.Csvgz, path));
 
         Assert.Equal(1, origin.StorageRequests);
-        Assert.IsAssignableFrom<IOException>(failure);
+        AssertCutOff(failure);
         Assert.False(File.Exists(path), "a short transfer left a file that reads as a whole database");
         Assert.False(File.Exists(path + ".part"), "the .part file outlived a failed transfer");
     }
@@ -644,7 +644,7 @@ public class DatabaseTests
             () => client.Database.DownloadBytesAsync("bogon_ip_v1", DatabaseFormat.Csvgz));
 
         Assert.Equal(1, origin.StorageRequests);
-        Assert.IsAssignableFrom<IOException>(failure);
+        AssertCutOff(failure);
     }
 
     // A declared length is the server's word. Past what one array can hold it is refused before
@@ -679,8 +679,16 @@ public class DatabaseTests
             () => client.Database.DownloadBytesAsync("bogon_ip_v1", DatabaseFormat.Csvgz));
         var allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
 
-        Assert.IsAssignableFrom<IOException>(failure);
+        AssertCutOff(failure);
         Assert.True(allocated < 512L << 20, $"{allocated} bytes allocated for 10 that arrived");
+    }
+
+    // HttpClient's own error inside, raised by the read rather than by the send.
+    private static void AssertCutOff(Exception? failure)
+    {
+        var error = Assert.IsType<InternetDataException>(failure);
+        Assert.Equal(ErrorKind.Network, error.Kind);
+        Assert.IsType<HttpIOException>(error.InnerException);
     }
 
     // The other half: a 5xx on the response HEAD is as transient as the API's, and nothing has been

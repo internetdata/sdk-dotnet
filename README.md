@@ -233,7 +233,7 @@ var formats = family.Versions[^1].Formats;    // [Csvgz, Mmdb]
 var written = await client.Database.DownloadAsync(id, DatabaseFormat.Csvgz, $"{id}.csv.gz");
 ```
 
-The bytes land in a neighboring `.part` file that is renamed on completion, so a transfer that dies half way leaves nothing that reads as a whole database.
+The bytes land in a neighboring `.part` file that is renamed on completion, so a transfer that dies half way leaves nothing that reads as a whole database. It throws an `InternetDataException` of kind `Network`, and a local failure such as a full disk stays an `IOException`.
 
 For a small database, take the bytes directly:
 

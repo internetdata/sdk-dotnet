@@ -171,9 +171,11 @@ public sealed class DatabaseApi
     /// <para>The bytes land in a neighboring <c>.part</c> file that is renamed on completion, so a
     /// transfer that dies half way leaves nothing that reads as a whole database. Nothing beyond a
     /// single chunk is ever held in memory, whatever the database weighs.</para>
-    /// <para>A failure DURING the transfer arrives as it happened, an <see cref="IOException"/>
-    /// rather than an <see cref="InternetDataException"/>: a reset socket and a full disk are
-    /// different problems, and only one of them is ours.</para>
+    /// <para>A link that cannot be fetched, and a transfer cut off part way, throw an
+    /// <see cref="InternetDataException"/>, the cut-off one of kind <see cref="ErrorKind.Network"/>,
+    /// and neither names the link, which is signed. A transfer is not retried, since a second copy
+    /// would append to the first. A local failure, such as a full disk, stays an
+    /// <see cref="IOException"/>.</para>
     /// </remarks>
     public Task<long> DownloadAsync(
         string id, DatabaseFormat format, string path, CancellationToken cancellationToken = default)
@@ -199,7 +201,9 @@ public sealed class DatabaseApi
                 partial, FileMode.Create, FileAccess.Write, FileShare.None, ChunkBytes, useAsync: true);
             await using (file.ConfigureAwait(false))
             {
-                written = await CopyAsync(response, file, cancellationToken).ConfigureAwait(false);
+                var body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                await using var _ = body.ConfigureAwait(false);
+                written = await CopyAsync(body, file, cancellationToken).ConfigureAwait(false);
             }
             File.Move(partial, path, overwrite: true);
             return written;
@@ -256,13 +260,13 @@ public sealed class DatabaseApi
         if (declared is not > 0)
         {
             using var buffer = new MemoryStream();
-            await body.CopyToAsync(buffer, ChunkBytes, cancellationToken).ConfigureAwait(false);
+            await CopyAsync(body, buffer, cancellationToken).ConfigureAwait(false);
             return buffer.ToArray();
         }
         // The declared length is the server's word, so at most FirstReservation is reserved from it
         // before a byte arrives, and the array doubles toward it as bytes do. Capped at the
         // declared length, so the last grow is to the file's own size. A body ending short of it
-        // is an EndOfStreamException, never a part-filled array.
+        // is an error, never a part-filled array.
         var length = (int)declared.Value;
         var bytes = new byte[Math.Min(length, FirstReservation)];
         var filled = 0;
@@ -272,10 +276,11 @@ public sealed class DatabaseApi
             {
                 Array.Resize(ref bytes, (int)Math.Min(length, 2L * bytes.Length));
             }
-            var read = await body.ReadAsync(bytes.AsMemory(filled), cancellationToken).ConfigureAwait(false);
+            var read = await ReadAsync(body, bytes.AsMemory(filled), cancellationToken).ConfigureAwait(false);
             if (read == 0)
             {
-                throw new EndOfStreamException($"the transfer ended after {filled} of {length} bytes");
+                throw new InternetDataException(
+                    ErrorKind.Network, $"the transfer ended after {filled} of {length} bytes");
             }
             filled += read;
         }
@@ -293,15 +298,32 @@ public sealed class DatabaseApi
         var url = await DownloadUrlAsync(id, format, build, cancellationToken).ConfigureAwait(false);
         return await Wire.ExecuteAsync(retries, timeout, async ct =>
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            HttpRequestMessage asked;
+            try
+            {
+                asked = new HttpRequestMessage(HttpMethod.Get, url);
+            }
+            catch (Exception e) when (Unfetchable(e))
+            {
+                throw UnfetchableLink();
+            }
+            using var request = asked;
             Wire.Name(request);
             // ResponseHeadersRead is load-bearing, not an optimization. Under the default the whole
             // body is read inside SendAsync, and the attempt's timeout covers all of it, so a 30
             // second client would abandon any database that takes longer than that to move. With
             // headers-only the attempt ends at the response head.
-            var response = await transfer
-                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct)
-                .ConfigureAwait(false);
+            HttpResponseMessage response;
+            try
+            {
+                response = await transfer
+                    .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception e) when (Unfetchable(e))
+            {
+                throw UnfetchableLink();
+            }
             if (response.IsSuccessStatusCode)
             {
                 return response;
@@ -320,19 +342,43 @@ public sealed class DatabaseApi
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<long> CopyAsync(
-        HttpResponseMessage response, Stream destination, CancellationToken cancellationToken)
-    {
-        var body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        await using var _ = body.ConfigureAwait(false);
+    // What .NET throws for a link it cannot ask for, before a byte leaves: a relative one (with no
+    // BaseAddress to resolve it against), a port past 65535, a bad host or another scheme. It is
+    // the server's link, so it is the server's fault, and the same link would fail again.
+    private static bool Unfetchable(Exception e)
+        => e is UriFormatException or NotSupportedException or ArgumentException
+            || (e is InvalidOperationException && e is not ObjectDisposedException);
 
+    // Neither the message nor a cause quotes the link, which is signed.
+    private static InternetDataException UnfetchableLink()
+        => new(ErrorKind.ServerError, "the API answered with a download link that cannot be fetched", 302);
+
+    // A read that fails is a transfer cut off, told apart from a local failure writing it out.
+    private static async ValueTask<int> ReadAsync(
+        Stream body, Memory<byte> buffer, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await body.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is IOException or HttpRequestException
+            || (e is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            throw new InternetDataException(
+                ErrorKind.Network, "the download was cut off before it was complete", null, null, e);
+        }
+    }
+
+    private static async Task<long> CopyAsync(
+        Stream body, Stream destination, CancellationToken cancellationToken)
+    {
         var buffer = new byte[ChunkBytes];
         long written = 0;
         int read;
         // A transfer that dies mid-body is HttpClient's to notice, and it does: a Content-Length
         // that outruns the socket raises HttpIOException(ResponseEnded) here rather than ending the
         // loop, so a short file cannot reach the rename above.
-        while ((read = await body.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+        while ((read = await ReadAsync(body, buffer, cancellationToken).ConfigureAwait(false)) > 0)
         {
             await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
             written += read;
