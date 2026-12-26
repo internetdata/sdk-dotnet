@@ -296,34 +296,25 @@ public sealed class DatabaseApi
         string id, DatabaseFormat format, string? build, CancellationToken cancellationToken)
     {
         var url = await DownloadUrlAsync(id, format, build, cancellationToken).ConfigureAwait(false);
+        // Judged before anything is asked, so what the HttpClient and its handlers raise stays
+        // theirs. It is the server's link, so the server's fault, and neither the message nor a
+        // cause quotes it, since it is signed.
+        if (!Fetchable(url))
+        {
+            throw new InternetDataException(
+                ErrorKind.ServerError, "the API answered with a download link that cannot be fetched", 302);
+        }
         return await Wire.ExecuteAsync(retries, timeout, async ct =>
         {
-            HttpRequestMessage asked;
-            try
-            {
-                asked = new HttpRequestMessage(HttpMethod.Get, url);
-            }
-            catch (Exception e) when (Unfetchable(e))
-            {
-                throw UnfetchableLink();
-            }
-            using var request = asked;
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
             Wire.Name(request);
             // ResponseHeadersRead is load-bearing, not an optimization. Under the default the whole
             // body is read inside SendAsync, and the attempt's timeout covers all of it, so a 30
             // second client would abandon any database that takes longer than that to move. With
             // headers-only the attempt ends at the response head.
-            HttpResponseMessage response;
-            try
-            {
-                response = await transfer
-                    .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct)
-                    .ConfigureAwait(false);
-            }
-            catch (Exception e) when (Unfetchable(e))
-            {
-                throw UnfetchableLink();
-            }
+            var response = await transfer
+                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct)
+                .ConfigureAwait(false);
             if (response.IsSuccessStatusCode)
             {
                 return response;
@@ -342,16 +333,13 @@ public sealed class DatabaseApi
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    // What .NET throws for a link it cannot ask for, before a byte leaves: a relative one (with no
-    // BaseAddress to resolve it against), a port past 65535, a bad host or another scheme. It is
-    // the server's link, so it is the server's fault, and the same link would fail again.
-    private static bool Unfetchable(Exception e)
-        => e is UriFormatException or NotSupportedException or ArgumentException
-            || (e is InvalidOperationException && e is not ObjectDisposedException);
-
-    // Neither the message nor a cause quotes the link, which is signed.
-    private static InternetDataException UnfetchableLink()
-        => new(ErrorKind.ServerError, "the API answered with a download link that cannot be fetched", 302);
+    // An http or https URL, or a relative one a borrowed HttpClient resolves against its
+    // BaseAddress. A port past 65535 or a bad host does not parse at all.
+    private bool Fetchable(string url)
+        => Uri.TryCreate(url, UriKind.RelativeOrAbsolute, out var link)
+            && (link.IsAbsoluteUri
+                ? link.Scheme == Uri.UriSchemeHttp || link.Scheme == Uri.UriSchemeHttps
+                : transfer.BaseAddress is not null);
 
     // A read that fails is a transfer cut off, told apart from a local failure writing it out.
     private static async ValueTask<int> ReadAsync(

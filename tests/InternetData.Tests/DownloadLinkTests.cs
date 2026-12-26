@@ -56,6 +56,18 @@ public class DownloadLinkTests
         Assert.DoesNotContain("5ec2e7", error.ToString(), StringComparison.Ordinal);
     }
 
+    // What the caller's own handler raises is theirs, never read as a bad link.
+    [Fact]
+    public async Task AFailureInTheCallersHandlerStaysWhatItWas()
+    {
+        using var client = Client("http://broken.test/file?" + Signature);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => client.Database.DownloadBytesAsync("bogon_ip_v1", DatabaseFormat.Csvgz));
+
+        Assert.Equal("the token provider is not configured", error.Message);
+    }
+
     // A full disk or a missing folder is the caller's, and stays what it was.
     [Fact]
     public async Task AFolderThatDoesNotExistStaysAnIOException()
@@ -87,6 +99,10 @@ public class DownloadLinkTests
                 var redirect = new HttpResponseMessage(HttpStatusCode.Found) { RequestMessage = request };
                 redirect.Headers.TryAddWithoutValidation("Location", link);
                 return Task.FromResult(redirect);
+            }
+            if (request.RequestUri.Host == "broken.test")
+            {
+                throw new InvalidOperationException("the token provider is not configured");
             }
             return request.RequestUri.Host == "storage.test"
                 ? Task.FromResult(new HttpResponseMessage { Content = new ByteArrayContent([1, 2, 3]) })
