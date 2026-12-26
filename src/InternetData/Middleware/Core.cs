@@ -88,7 +88,7 @@ public class MiddlewareOptions<TRequest>
 
     /// <summary>
     /// Where error-level messages go: the one a lookup past its quota raises, and the one a refused
-    /// API key raises, each at most once a minute. Defaults to Console.Error.
+    /// API key or a wrong base URL raises, each at most once a minute. Defaults to Console.Error.
     /// </summary>
     public Action<string>? OnError { get; set; }
 
@@ -184,8 +184,11 @@ public sealed class Core<TRequest>
     /// <c>FailClosed</c> refuses, and <c>OnError</c> hears <c>quota_exceeded</c>. A refused key
     /// (<c>unauthorized</c>, <c>forbidden</c>) goes to <c>OnError</c> too, and a lookup that could
     /// not get through (<c>network</c>, <c>server_error</c>, <c>rate_limited</c>) to <c>OnWarn</c>,
-    /// each at most once a minute. A <c>bad_request</c> is logged nowhere. What CAN throw is a misconfiguration - a condition naming a member the plan does not
-    /// serve, with <c>OnMissingField</c> set to Throw.
+    /// each at most once a minute. A <c>bad_request</c> is logged nowhere, since a visitor can cause
+    /// one, save a <c>404</c>: the API answers no address with one, so the base URL is wrong and
+    /// <c>OnError</c> hears it, on the refused key's once-a-minute clock. What CAN throw is a
+    /// misconfiguration - a condition naming a member the plan does not serve, with
+    /// <c>OnMissingField</c> set to Throw.
     /// </remarks>
     public Task<Lookup?> EvaluateAsync(
         TRequest request, CancellationToken cancellationToken = default)
@@ -272,7 +275,7 @@ public sealed class Core<TRequest>
     // A site that fails open runs unchecked when its lookups fail, and these lines are all that says
     // so. Saying it on each request would be an outage of its own, so each is said once a minute per
     // middleware. None holds the error's message or anything from the request, save the quota's own,
-    // and a bad_request, which a visitor can cause, is said nowhere.
+    // and a bad_request, which a visitor can cause, is said nowhere but for a 404.
     private void ReportFailure(InternetDataException error)
     {
         var became = options.FailClosed ? "refused" : "let through";
@@ -292,6 +295,15 @@ public sealed class Core<TRequest>
                     LogError($"a lookup raised {refusal}: the API refused this API key, so requests are not "
                         + $"being checked. This one was {became}, with nothing attached. Set a key that "
                         + "works (logged at most once a minute).");
+                }
+                break;
+            // No address is answered with a 404, so the path the client asked is not the API's.
+            case ErrorKind.BadRequest when error.StatusCode == 404:
+                if (Due(ref refusedLoggedAt))
+                {
+                    LogError("a lookup raised bad_request: the API answered 404, which it never does for "
+                        + $"an address, so requests are not being checked. This one was {became}, with nothing "
+                        + "attached. Check the base URL (logged at most once a minute).");
                 }
                 break;
             case ErrorKind.Network or ErrorKind.ServerError or ErrorKind.RateLimited:

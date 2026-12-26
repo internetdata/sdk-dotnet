@@ -84,11 +84,18 @@ public class FailedLookupTests
         var line = Assert.Single(said);
         var kind = log.GetProperty("names").GetString()!;
         var became = failClosed ? "refused" : "let through";
-        Assert.Equal(isError
-            ? $"a lookup raised {kind}: the API refused this API key, so requests are not being checked. This "
-                + $"one was {became}, with nothing attached. Set a key that works (logged at most once a minute)."
-            : $"a lookup raised {kind}, so this request was {became} without being checked (logged at most "
-                + "once a minute).", line);
+        var status = c.GetProperty("status").GetInt32();
+        Assert.Equal((isError, status) switch
+        {
+            (true, 404) => $"a lookup raised {kind}: the API answered 404, which it never does for an address, "
+                + $"so requests are not being checked. This one was {became}, with nothing attached. Check the "
+                + "base URL (logged at most once a minute).",
+            (true, _) => $"a lookup raised {kind}: the API refused this API key, so requests are not being "
+                + $"checked. This one was {became}, with nothing attached. Set a key that works (logged at most "
+                + "once a minute).",
+            _ => $"a lookup raised {kind}, so this request was {became} without being checked (logged at most "
+                + "once a minute).",
+        }, line);
 
         clock.UtcNow += TimeSpan.FromSeconds(log.GetProperty("atMostPerSeconds").GetInt32() - 1);
         await core.EvaluateAsync(Ip);
