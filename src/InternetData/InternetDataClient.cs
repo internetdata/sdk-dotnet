@@ -255,7 +255,8 @@ public sealed class InternetDataClient : IDisposable
     /// </remarks>
     /// <exception cref="InternetDataException">
     /// The lookup failed. Read <see cref="InternetDataException.Kind"/>. Anything but an IP address
-    /// is refused as <see cref="ErrorKind.BadRequest"/> before any request. A spent quota (the
+    /// is refused as <see cref="ErrorKind.BadRequest"/> before any request, in a message that does
+    /// not repeat the text. A spent quota (the
     /// organization's, or with no key the address's own) is a <c>429</c> without <c>Retry-After</c>,
     /// <see cref="ErrorKind.QuotaExceeded"/>, and is never retried.
     /// </exception>
@@ -282,9 +283,10 @@ public sealed class InternetDataClient : IDisposable
         var address = Bogon.Unzoned(ip);
         if (!IsAddress(address) || (ip.Length - address.Length > LongestZone && !Bogon.IsBogon(ip)))
         {
+            // The text is left out: a visitor may have written it into a forwarded header.
             throw new InternetDataException(
                 ErrorKind.BadRequest,
-                $"'{ip}' is not an IP address: look up an AS with LookupAsnAsync, and a domain with LookupDomainAsync");
+                "not an IP address: look up an AS with LookupAsnAsync, and a domain with LookupDomainAsync");
         }
         // Judged, cached and sent as the IPv4 address it carries, if it is mapped, and as one text
         // whatever the spelling of an IPv6 address; a bogon answers with the address as it was read,

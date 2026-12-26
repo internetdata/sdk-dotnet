@@ -505,7 +505,7 @@ public class ClientTests
         Assert.False(error.Retryable);
         // Every InternetData SDK words it alike, in its own spelling of the two calls.
         Assert.Equal(
-            $"'{target}' is not an IP address: look up an AS with LookupAsnAsync, and a domain with LookupDomainAsync",
+            "not an IP address: look up an AS with LookupAsnAsync, and a domain with LookupDomainAsync",
             error.Message);
         Assert.Empty(handler.Calls);
     }
