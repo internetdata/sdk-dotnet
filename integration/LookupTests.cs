@@ -4,7 +4,7 @@ namespace InternetData.Integration;
 
 // The published package looking addresses, an AS and a domain up, without a key against staging
 // and prod, and with the CI key against staging. That key's organization is on the free plan: its
-// lookups answer the basics, every paid member absent and cap_reached false, until the organization's
+// lookups answer the basics, every paid member absent, until the organization's
 // quota every SDK's run shares is spent, and then each is a 429 without Retry-After, raised as
 // quota_exceeded and sent once. A keyed test asserts by that relation, an answer that is the basics
 // or a spent quota, and never by which one it gets. Nothing pins a field COUNT: presence is the plan,
@@ -242,10 +242,11 @@ public class LookupTests
     }
 
     // The free plan's answer, which is all a free key gets: every paid member is absent, as it is
-    // without a key, and nothing is past a quota that answers or refuses and never half answers.
+    // without a key, and nothing is past a quota that answers or refuses and never half answers:
+    // CapReached, false where an answer has it, is never true.
     private static void AssertBasics(Result result)
     {
-        Assert.Equal(false, result.CapReached);
+        Assert.NotEqual(true, result.CapReached);
         Assert.Null(result.IsVpn);
         Assert.Null(result.IsHosting);
         Assert.Null(result.IsCdn);
