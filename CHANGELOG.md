@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.8.1 - 2026-12-27
+
+### Fixes
+
+- AllowBots: stop reading a very long User-Agent for a crawler's name ([`6fc927d`](https://github.com/internetdata/sdk-dotnet/commit/6fc927d89e1189f45bb03bc95d4256b6eb430350))
+- Middleware: log nothing for a 404 to a zoned address ([`a4e577e`](https://github.com/internetdata/sdk-dotnet/commit/a4e577ef5f55c3f489fd6d65c9c1b456a443138a))
+- Refuse a BaseUrl that holds a query or a fragment ([`39d89ad`](https://github.com/internetdata/sdk-dotnet/commit/39d89ad9a1789c59d628f9886ced0814fd52e07e))
+- OAuth: ask the apex when the API's base URL holds a login ([`2d3776f`](https://github.com/internetdata/sdk-dotnet/commit/2d3776f4a32ea9a503dacd4b8d1fa6768f80daa5))
+- Middleware: read four more crawlers' names ([`6460647`](https://github.com/internetdata/sdk-dotnet/commit/646064737d5a04d63a769b90d48907f74642a189))
+
 ## 4.8.0 - 2026-12-26
 
 ### Features
