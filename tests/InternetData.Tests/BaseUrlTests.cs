@@ -103,6 +103,26 @@ public class BaseUrlTests
             () => new InternetDataClient(http, new InternetDataClientOptions { BaseUrl = "/prefix#top" }));
     }
 
+    // The apex is another host, so a login for the API host neither keeps OAuth on the API host nor
+    // goes on to the apex.
+    [Theory]
+    [InlineData("https://user:SECRET@api.internetdata.io", "https://internetdata.io")]
+    [InlineData("https://SECRET@API-qa.example.test/", "https://qa.example.test")]
+    public async Task OauthBehindALoginIsStillAskedOfTheApex(string baseUrl, string apex)
+    {
+        var seen = new List<Uri>();
+        var handler = new StubHandler(request =>
+        {
+            seen.Add(request.RequestUri!);
+            return StubHandler.Json(new Route("""{"issuer":"i","authorization_endpoint":"a","token_endpoint":"t"}"""));
+        });
+        using var client = Stub.Client(handler, new InternetDataClientOptions { BaseUrl = baseUrl });
+
+        await client.Oauth.MetadataAsync();
+
+        Assert.Equal(apex + "/.well-known/oauth-authorization-server", Assert.Single(seen).AbsoluteUri);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("localhost:8080")]

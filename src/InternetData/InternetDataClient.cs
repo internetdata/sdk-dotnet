@@ -247,8 +247,11 @@ public sealed class InternetDataClient : IDisposable
             ? new MemoryCache(new MemoryCacheOptions { SizeLimit = CacheSizeOf(o.CacheSize), Clock = o.CacheClock })
             : null;
         this.Database = new DatabaseApi(this.wire, http, o.Retries, this.requestTimeout);
+        // The apex is another host than the API's, so a login in the base URL does not go on to it.
+        var browserBase = OauthBaseOf(WithoutLogin(baseUrl));
         this.Oauth = new OauthApi(
-            http, OauthBaseOf(baseUrl), OauthBaseOf(WithoutLogin(baseUrl)), o.Retries, this.requestTimeout);
+            http, browserBase == WithoutLogin(baseUrl) ? baseUrl : browserBase, browserBase,
+            o.Retries, this.requestTimeout);
     }
 
     /// <summary>
