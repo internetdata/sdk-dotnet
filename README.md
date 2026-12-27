@@ -397,7 +397,7 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Absent is not false
 
-The basics leave out the VPN, proxy, hosting, CDN, bot, carrier, satellite, SSH, SMTP, web, DNS resolver, BitTorrent and place flags, the city and coordinates, the AS's type, and the address's company and its abuse contact. Those members are `null` on an answer without them, which means "not in your plan" rather than "checked, and no": never `false`, an empty string or an empty object. `CapReached` is `false` on every answer: a key past its organization's quota, or a paid key's overage cap, is refused with a `429` rather than answered, and the member stays for the clients that read it (above).
+The basics leave out the VPN, proxy, hosting, CDN, bot, carrier, satellite, SSH, SMTP, web, DNS resolver, BitTorrent and place flags, the city and coordinates, the AS's type, and the address's company and its abuse contact. Those members are `null` on an answer without them, which means "not in your plan" rather than "checked, and no": never `false`, an empty string or an empty object. A key past its organization's quota, or a paid key's overage cap, is refused with a `429` rather than answered with fewer fields (above).
 
 ```csharp
 result.IsHosting ?? false     // when you only want the flag
