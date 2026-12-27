@@ -131,6 +131,9 @@ public sealed class Core<TRequest>
     private readonly ISystemClock? clock;
     // Each kind of failed lookup line has its own minute, so none of them hides another.
     private static readonly TimeSpan LogEvery = TimeSpan.FromSeconds(60);
+    // The most of an agent read for a crawler's name the cut dropped. A longer one counts as naming
+    // one, since a name can be padded past any bound.
+    private const int MaxNameScanChars = 16 * 1024;
     private readonly object logGate = new();
     private DateTimeOffset? quotaLoggedAt;
     private DateTimeOffset? refusedLoggedAt;
@@ -233,7 +236,9 @@ public sealed class Core<TRequest>
         var header = whole is null ? null : CrawlerAgents.Cut(whole);
         var crawler = !string.IsNullOrEmpty(header) && CrawlerAgents.NamesCrawler(header);
         // The cut can take a crawler's name, so the whole agent is read only where it dropped some.
-        var claimed = crawler || (header?.Length < whole?.Length && CrawlerAgents.NamesCrawler(whole));
+        // It is read only so far, since a visitor chooses its length.
+        var claimed = crawler || (header?.Length < whole?.Length
+            && (whole.Length > MaxNameScanChars || CrawlerAgents.NamesCrawler(whole)));
         var judgeable = claimed && InternetDataClient.IsAddress(ip) && !Bogon.IsBogon(ip);
         var agent = crawler && judgeable ? AgentsOf().Claim(Bogon.Canonical(Bogon.Unmapped(ip)), header!) : null;
         var withheld = judgeable && agent is null;
