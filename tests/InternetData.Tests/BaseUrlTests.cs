@@ -3,8 +3,8 @@ using Xunit;
 namespace InternetData.Tests;
 
 /// <summary>
-/// A base URL no request can be built from is refused as the client is built, never left to fail
-/// every call with a raw exception, and a login in it is not repeated.
+/// A base URL no call could reach the API through is refused as the client is built, never left to
+/// fail every call, and a login in it is not repeated.
 /// </summary>
 public class BaseUrlTests
 {
@@ -27,6 +27,11 @@ public class BaseUrlTests
     [InlineData("http://127.0.0.1:8080\n")]
     [InlineData("http://user:SECRET@127.0.0.1:99999")]
     [InlineData("http://user:p@SECRET@127.0.0.1")]
+    // A path appended to these lands in the query or the fragment.
+    [InlineData("https://api.example.test?key=SECRET")]
+    [InlineData("https://api.example.test/prefix?")]
+    [InlineData("https://api.example.test#SECRET")]
+    [InlineData("https://api.example.test/#")]
     public void ABaseUrlNoRequestCanBeBuiltFromIsRefused(string baseUrl)
     {
         var error = Assert.ThrowsAny<ArgumentException>(
@@ -85,10 +90,24 @@ public class BaseUrlTests
         Assert.StartsWith(starts, url, StringComparison.Ordinal);
     }
 
+    // A relative one is the borrowed client's to resolve, but not with a fragment in it.
+    [Fact]
+    public void ABorrowedClientsRelativeOneWithAFragmentIsRefused()
+    {
+        var http = new HttpClient(new StubHandler(_ => new HttpResponseMessage()))
+        {
+            BaseAddress = new Uri("http://origin.test/"),
+        };
+
+        Assert.Throws<ArgumentException>(
+            () => new InternetDataClient(http, new InternetDataClientOptions { BaseUrl = "/prefix#top" }));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("localhost:8080")]
     [InlineData("https://[bad")]
+    [InlineData("https://origin.test?x=1")]
     public void ABorrowedClientIsRefusedOneItCannotSendEither(string baseUrl)
     {
         var http = new HttpClient(new StubHandler(_ => new HttpResponseMessage()));

@@ -198,6 +198,12 @@ public sealed class InternetDataClient : IDisposable
         // once, for the generated calls and OAuth alike.
         var baseUrl = configured.TrimEnd('/');
         var path = baseUrl + "/";
+        // Appended to a query or a fragment, a path becomes part of it, and no call reaches the API.
+        if (baseUrl.IndexOfAny(['?', '#']) >= 0)
+        {
+            throw new ArgumentException(
+                "BaseUrl holds a query or a fragment", nameof(InternetDataClientOptions.BaseUrl));
+        }
         if (borrowed?.BaseAddress is not null && !path.Contains("://", StringComparison.Ordinal)
             && (path.StartsWith('/') || !Uri.TryCreate(path, UriKind.Absolute, out _)))
         {
