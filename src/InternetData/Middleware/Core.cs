@@ -188,8 +188,9 @@ public sealed class Core<TRequest>
     /// (<c>unauthorized</c>, <c>forbidden</c>) goes to <c>OnError</c> too, and a lookup that could
     /// not get through (<c>network</c>, <c>server_error</c>, <c>rate_limited</c>) to <c>OnWarn</c>,
     /// each at most once a minute. A <c>bad_request</c> is logged nowhere, since a visitor can cause
-    /// one, save a <c>404</c>: the API answers no address with one, so the base URL is wrong and
-    /// <c>OnError</c> hears it, on the refused key's once-a-minute clock. What CAN throw is a
+    /// one, save a <c>404</c> to an address with no IPv6 zone: the API answers no address with one,
+    /// so the base URL is wrong and <c>OnError</c> hears it, on the refused key's once-a-minute clock.
+    /// What CAN throw is a
     /// misconfiguration - a condition naming a member the plan does not serve, with
     /// <c>OnMissingField</c> set to Throw.
     /// </remarks>
@@ -250,7 +251,8 @@ public sealed class Core<TRequest>
         }
         catch (InternetDataException e)
         {
-            ReportFailure(e);
+            // Zoned as sent: a mapped address goes without its zone.
+            ReportFailure(e, zoned: Bogon.AsLookedUp(ip).Contains('%', StringComparison.Ordinal));
             return new Lookup(options.FailClosed, ip, null, e) { AgentWithheld = withheld };
         }
         if (condition is not null)
@@ -281,7 +283,7 @@ public sealed class Core<TRequest>
     // so. Saying it on each request would be an outage of its own, so each is said once a minute per
     // middleware. None holds the error's message or anything from the request, save the quota's own,
     // and a bad_request, which a visitor can cause, is said nowhere but for a 404.
-    private void ReportFailure(InternetDataException error)
+    private void ReportFailure(InternetDataException error, bool zoned)
     {
         var became = options.FailClosed ? "refused" : "let through";
         switch (error.Kind)
@@ -302,8 +304,9 @@ public sealed class Core<TRequest>
                         + "works (logged at most once a minute).");
                 }
                 break;
-            // No address is answered with a 404, so the path the client asked is not the API's.
-            case ErrorKind.BadRequest when error.StatusCode == 404:
+            // No address is answered with a 404, so the path the client asked is not the API's. A
+            // zone is free text a visitor may write, and a gateway may answer such a path 404.
+            case ErrorKind.BadRequest when error.StatusCode == 404 && !zoned:
                 if (Due(ref refusedLoggedAt))
                 {
                     LogError("a lookup raised bad_request: the API answered 404, which it never does for "

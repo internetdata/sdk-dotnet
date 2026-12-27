@@ -105,6 +105,39 @@ public class FailedLookupTests
         Assert.Equal(2, said.Count);
     }
 
+    // A zoned address is sent with its zone, free text a visitor may write, so its 404 is said
+    // nowhere and does not spend the minute of the line a wrong base URL raises.
+    [Fact]
+    public async Task A404ToAZonedAddressIsSaidNowhere()
+    {
+        const string Address = "2606:4700:4700::1111";
+        var errors = new List<string>();
+        var warnings = new List<string>();
+        var core = new Core<string>(
+            new MiddlewareOptions<string>
+            {
+                Client = Stub.Client(
+                    StubHandler.Always(new Route("""{"error":"not found"}""", 404)),
+                    new InternetDataClientOptions { CacheEnabled = false, Retries = 0 }),
+                BlockCondition = [Vpn()],
+                OnError = errors.Add,
+                OnWarn = warnings.Add,
+            },
+            request => request);
+
+        var zoned = await core.EvaluateAsync(Address + "%x/y");
+
+        Assert.False(zoned!.Blocked);
+        Assert.Equal(404, Assert.IsType<InternetDataException>(zoned.Error).StatusCode);
+        Assert.Empty(errors);
+        Assert.Empty(warnings);
+
+        await core.EvaluateAsync(Address);
+
+        Assert.Single(errors);
+        Assert.Empty(warnings);
+    }
+
     [Fact]
     public void AMiddlewareWithNoKeyWarnsOnceWhenItIsBuilt()
     {
