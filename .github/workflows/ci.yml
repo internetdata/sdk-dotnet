@@ -11,15 +11,20 @@ jobs:
     strategy:
       matrix:
         # The library is always built for net8.0; this varies which runtime LOADS it, so the
-        # matrix covers both the compatibility floor and the current LTS a consumer is likely on.
-        runtime: [floor, latest]
+        # matrix covers the compatibility floor, the LTS a consumer is likely on and the newest
+        # release.
+        runtime: [floor, lts, latest]
     steps:
       - uses: actions/checkout@v7
+      # A directory of the job's own, so a leg has the SDKs it names and none the runner came with:
+      # LatestMajor would otherwise load the runner's newest runtime on every leg.
       - uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: |
             8.0.x
-            10.0.x
+            ${{ matrix.runtime == 'latest' && '11.0.x' || '10.0.x' }}
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
       # The framework's default is Minor; LatestPatch is what keeps `floor` on the newest 8.0.x.
@@ -27,7 +32,7 @@ jobs:
       # has.
       - run: dotnet test --no-build -c Release
         env:
-          DOTNET_ROLL_FORWARD: ${{ matrix.runtime == 'latest' && 'LatestMajor' || 'LatestPatch' }}
+          DOTNET_ROLL_FORWARD: ${{ matrix.runtime == 'floor' && 'LatestPatch' || 'LatestMajor' }}
       - if: matrix.runtime == 'floor'
         run: dotnet format --no-restore --verify-no-changes
       # A trimmed app loses whatever the linker cannot see used, so one is published and compared.
