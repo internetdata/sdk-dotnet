@@ -3376,6 +3376,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
+                            objectResponse_.Object.Status = status_;
                             return objectResponse_.Object;
                         }
                         else

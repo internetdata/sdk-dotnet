@@ -188,6 +188,14 @@ BARE_OBSOLETE = re.compile(
 )
 
 
+# A batch entry this client cannot read is reported under the status its whole answer came with,
+# which the generated method drops once it has read the body.
+BATCH_ANSWER = re.compile(
+    r"(ReadObjectResponseAsync<BatchLookupResponse>\(.*?\n[ \t]*\}\n(?P<indent>[ \t]*))return objectResponse_\.Object;",
+    re.DOTALL)
+BATCH_STATUS = "objectResponse_.Object.Status = status_;"
+
+
 # NSwag reads an answer under the documented status alone, so a 201 where a 200 is documented was
 # refused as unexpected, however well formed.
 ONLY_200 = re.compile(r"if \(status_ == 200\)\n")
@@ -209,6 +217,7 @@ def main() -> int:
     src, opened = open_answer_enums(src)
     src, raw = RESPONSE_HEADERS.subn("foreach (var item_ in response_.Headers.NonValidated)\n", src)
     src, any_2xx = ONLY_200.subn("if (status_ >= 200 && status_ < 300)\n", src)
+    src = BATCH_ANSWER.sub(rf"\g<1>{BATCH_STATUS}\n\g<indent>return objectResponse_.Object;", src, count=1)
 
     with open(path, "w", encoding="utf-8") as f:
         f.write(src)
@@ -490,6 +499,8 @@ def check(src) -> int:
         bad.append("a response's headers are copied through the validating enumerator")
     if ONLY_200.search(src):
         bad.append("an answer is refused under a 2xx other than 200")
+    if src.count(BATCH_STATUS) != 1:
+        bad.append("a batch answer does not keep the status it came with")
     if re.search(r"\[System\.Obsolete\]", src):
         bad.append("a deprecated member names no replacement")
     for name in unreached_types(src, handwritten_signatures()):
