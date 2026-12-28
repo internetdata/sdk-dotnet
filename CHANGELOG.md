@@ -2,6 +2,20 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.9.0 - 2026-12-28
+
+### Features
+
+- Lookups: say how a proxy matched, and mark CapReached obsolete ([`eb37507`](https://github.com/internetdata/sdk-dotnet/commit/eb37507c9bf9519758d3204023b7919f9ac9d0e4))
+
+### Fixes
+
+- Batches: cut requests by size too, so over-long lines fail alone ([`d96e222`](https://github.com/internetdata/sdk-dotnet/commit/d96e22228b418bbf348139872f0bae1e74195ce1))
+- Batches: a missing or unreadable entry carries the status served ([`1b76f17`](https://github.com/internetdata/sdk-dotnet/commit/1b76f178a2b846fbcc79d9a15b1ef93b7c76c933))
+- Downloads: hand back only a whole http or https link ([`c53751b`](https://github.com/internetdata/sdk-dotnet/commit/c53751b8f71cc9a025b5ea6e49e14cbe22b5e6c3))
+- Middleware: recognize five more crawlers ([`61e03eb`](https://github.com/internetdata/sdk-dotnet/commit/61e03eb515c38ff380e3387d29eb9f5bf9baaa0d))
+- README: no answer carries cap_reached any more ([`f720551`](https://github.com/internetdata/sdk-dotnet/commit/f7205519c2d0a83c592a12020b90ba7510c11295))
+
 ## 4.8.1 - 2026-12-27
 
 ### Fixes
