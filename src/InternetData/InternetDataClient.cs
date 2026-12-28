@@ -389,14 +389,21 @@ public sealed class InternetDataClient : IDisposable
         }
     }
 
+    // The member is deprecated, and still read until the major that drops it.
+#pragma warning disable CS0618
+    private static bool IsCapped(Result result) => result.CapReached == true;
+    private static bool IsCapped(AsnLookupResponse answer) => answer.CapReached == true;
+    private static bool IsCapped(DomainLookupResponse answer) => answer.CapReached == true;
+#pragma warning restore CS0618
+
     // An answer whose cap_reached is true is a failed lookup: it raises, fresh or from the cache, and
     // still lands in the cache (LifeOf), so every hit within its minute raises again.
     private static Result Capped(Result result)
-        => result.CapReached == true ? throw new CappedAnswerException<Result>(result) : result;
+        => IsCapped(result) ? throw new CappedAnswerException<Result>(result) : result;
 
     // A batch entry's value: the answer, or the capped one's error.
     private static BatchResult Entry(Result result)
-        => result.CapReached == true
+        => IsCapped(result)
             ? BatchResult.Failed(new CappedAnswerException<Result>(result))
             : BatchResult.Found(result);
 
@@ -449,7 +456,7 @@ public sealed class InternetDataClient : IDisposable
     // it is kept a minute at most rather than the whole TTL. It is still kept, so a busy address is
     // asked once a minute and not on every lookup.
     internal static TimeSpan LifeOf(Result result, TimeSpan ttl)
-        => result.CapReached == true && ttl > ReducedAnswerLife
+        => IsCapped(result) && ttl > ReducedAnswerLife
             ? ReducedAnswerLife
             : ttl;
 
@@ -514,7 +521,7 @@ public sealed class InternetDataClient : IDisposable
             Wire.TimeoutFor(options?.RequestTimeout, requestTimeout),
             ct => wire.LookupAsnAsync(asn.ToString(CultureInfo.InvariantCulture), ct),
             cancellationToken).ConfigureAwait(false);
-        return answer.CapReached == true ? throw new CappedAnswerException<AsnLookupResponse>(answer) : answer;
+        return IsCapped(answer) ? throw new CappedAnswerException<AsnLookupResponse>(answer) : answer;
     }
 
     /// <summary>Look up one domain with the client's defaults.</summary>
@@ -555,7 +562,7 @@ public sealed class InternetDataClient : IDisposable
             Wire.TimeoutFor(options?.RequestTimeout, requestTimeout),
             ct => wire.LookupDomainAsync(domain, ct),
             cancellationToken).ConfigureAwait(false);
-        return answer.CapReached == true ? throw new CappedAnswerException<DomainLookupResponse>(answer) : answer;
+        return IsCapped(answer) ? throw new CappedAnswerException<DomainLookupResponse>(answer) : answer;
     }
 
     /// <summary>Look up the address this client is calling from, with the client's defaults.</summary>

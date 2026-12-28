@@ -563,12 +563,12 @@ public class ConformanceTests
     // Each vocabulary case serves a well-formed answer, and each `expect` path, wire names with a
     // number indexing a list, reads the same value off the typed result: the plan's name beside its
     // key, and a tier, standing, license type, format and outcome no published list holds (2.15.2
-    // failed the call on each of the five).
+    // failed the call on each of the five), and a proxy's way of matching.
     [Fact]
     public async Task EveryVocabularyCaseReadsAsServed()
     {
         var cases = Corpus.Data.GetProperty("vocabulary").GetProperty("cases").EnumerateArray().ToList();
-        Assert.Equal(7, cases.Count);
+        Assert.Equal(8, cases.Count);
         foreach (var c in cases)
         {
             var name = c.GetProperty("name").GetString()!;
@@ -579,6 +579,7 @@ public class ConformanceTests
             object typed = call switch
             {
                 "myEntitlement" => await client.MyEntitlementAsync(),
+                "lookup" => LookedUp(await client.LookupAsync(c.GetProperty("target").GetString()!)),
                 "listDatabases" => new Dictionary<string, object> { ["databases"] = await client.Database.ListAsync() },
                 "listDownloads" => new Dictionary<string, object> { ["downloads"] = await client.Database.DownloadsAsync() },
                 _ => throw new InvalidOperationException($"{name}: no call {call}"),
@@ -594,6 +595,10 @@ public class ConformanceTests
             }
         }
     }
+
+    // The members a lookup's cases name, since a Result is read by property rather than serialized.
+    private static object LookedUp(Result result)
+        => new Dictionary<string, object?> { ["ip"] = result.Ip, ["resproxy"] = result.Resproxy };
 
     [Fact]
     public async Task AnUnknownVocabularyValueIsNotAKnownOne()

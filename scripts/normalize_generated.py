@@ -21,12 +21,6 @@ import sys
 # Types that exist only to carry the wire: the client throws them, unwraps
 # them, or takes them as a parameter. None of them belongs in the public API,
 # and one of them (Error) would be a genuinely bad public name.
-#
-# The Db* block is the LEGACY v1 surface. The whole published spec is pinned so
-# the diff shows a spec version rather than an edited subset of it, but v1 is
-# customer-specific and this client targets v2 alone, so its envelopes, its
-# error bodies and its file response are hidden rather than published as API
-# nobody should call.
 INTERNAL_TYPES = [
     "WireException",
     "LookupError",
@@ -38,23 +32,6 @@ INTERNAL_TYPES = [
     "Response",
     "Response2",
     "Response3",
-    "FileResponse",
-    "DbChecksumSuccessResponse",
-    "DbChecksumSuccessResponseRc",
-    "DbMetadataSuccessResponse",
-    "DbMetadataSuccessResponseRc",
-    "DbMetadata",
-    "Size",
-    "DbInvalidApiKeyError",
-    "DbInvalidApiKeyErrorRc",
-    "DbInvalidFormatError",
-    "DbInvalidFormatErrorRc",
-    "DbInvalidIdError",
-    "DbInvalidIdErrorRc",
-    "DbUnauthorizedIdError",
-    "DbUnauthorizedIdErrorRc",
-    "DbNotFoundError",
-    "DbNotFoundErrorRc",
     # The IAM surface and the OAuth request and error bodies. The joined spec carries them, but
     # nothing here wraps IAM and client.Oauth builds its own requests and reads its own errors, so
     # a public class would be API nobody calls that only a major could take back. The four OAuth
@@ -203,7 +180,7 @@ RESPONSE_HEADERS = re.compile(r"foreach \(var item_ in response_\.Headers\)\n")
 # NSwag writes a bare `[System.Obsolete]` for a member the spec marks `deprecated`, which the compiler
 # reports as "is obsolete" and nothing more. The spec's description of such a member opens with the
 # wire name that replaces it (`reverse_ip` under its name before 2026-12-02), so the attribute names
-# the replacement a caller should move to.
+# the replacement a caller should move to, or says the member is no longer returned.
 BARE_OBSOLETE = re.compile(
     r"(?P<doc>(?:[ \t]*///[^\n]*\n)+)"
     r"(?P<attrs>(?:[ \t]*\[(?!System\.Obsolete\])[^\n]*\n)*)"
@@ -410,10 +387,13 @@ def mark_obsolete(src):
 
     def fix(m):
         named = re.search(r"`([a-z_]+)`", m.group("doc"))
-        if not named:
+        if named:
+            message = f"Use {pascal_of(named.group(1))}, the same object."
+        elif "No longer returned" in m.group("doc"):
+            message = "No longer returned."
+        else:
             return m.group(0)
-        return (m.group("doc") + m.group("attrs") + m.group("indent")
-                + f'[System.Obsolete("Use {pascal_of(named.group(1))}, the same object.")]\n')
+        return m.group("doc") + m.group("attrs") + m.group("indent") + f'[System.Obsolete("{message}")]\n'
 
     return BARE_OBSOLETE.subn(fix, src)
 

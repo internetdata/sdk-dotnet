@@ -35,9 +35,9 @@ INPUT="$(mktemp -d)/openapi.yaml"
 trap 'rm -rf "$(dirname "$INPUT")"' EXIT
 python3 scripts/generator_input.py spec/openapi.yaml "$INPUT"
 
-# The whole published spec is pinned, v1 included, so the diff shows the spec version rather than
-# an edited subset of it. Only the v2 operations are surfaced: the generated client is internal,
-# and scripts/normalize_generated.py demotes the v1-only DTOs so the public API is v2 alone.
+# The whole published spec is pinned, so the diff shows the spec version rather than an edited
+# subset of it. The generated client is internal, and scripts/normalize_generated.py demotes the
+# types that only carry the wire.
 #
 # Settings that matter, in the order they bite:
 #   generateOptionalPropertiesAsNullable  carries the spec's optionality exactly, so a nullable

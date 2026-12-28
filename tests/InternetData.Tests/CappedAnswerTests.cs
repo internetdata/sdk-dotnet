@@ -4,6 +4,9 @@ using Microsoft.Extensions.Internal;
 
 using Xunit;
 
+// The deprecated member is what these tests are about, until the major that drops it.
+#pragma warning disable CS0618
+
 namespace InternetData.Tests;
 
 /// <summary>

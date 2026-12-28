@@ -405,7 +405,10 @@ public sealed class Result
     /// A lookup never returns an answer with this true: it raises
     /// <see cref="CappedAnswerException{TAnswer}"/>, which holds the answer.
     /// </remarks>
+    [Obsolete("No longer returned.")]
+#pragma warning disable CS0618 // read until the major that drops it
     public bool? CapReached => raw.CapReached;
+#pragma warning restore CS0618
 
     /// <summary>The response exactly as it came off the wire.</summary>
     /// <remarks>

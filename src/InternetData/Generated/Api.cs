@@ -811,440 +811,6 @@ namespace InternetData
         }
 
         /// <summary>
-        /// Download
-        /// </summary>
-        /// <remarks>
-        /// Returns the requested database file as a binary download.
-        /// <br/>The response's `Content-Type` depends on `format`:
-        /// <br/>`application/gzip` for `csvgz`, `application/octet-stream` for `mmdb`.
-        /// </remarks>
-        /// <param name="id">Database identifier (e.g. `vpn_ip_v1`, `resproxy_provider_v1`).</param>
-        /// <param name="format">Database file format.</param>
-        /// <returns>Database file.</returns>
-        /// <exception cref="WireException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<FileResponse> DatabaseDownloadAsync(string id, DatabaseFormat format)
-        {
-            return DatabaseDownloadAsync(id, format, System.Threading.CancellationToken.None);
-        }
-
-        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
-        /// <summary>
-        /// Download
-        /// </summary>
-        /// <remarks>
-        /// Returns the requested database file as a binary download.
-        /// <br/>The response's `Content-Type` depends on `format`:
-        /// <br/>`application/gzip` for `csvgz`, `application/octet-stream` for `mmdb`.
-        /// </remarks>
-        /// <param name="id">Database identifier (e.g. `vpn_ip_v1`, `resproxy_provider_v1`).</param>
-        /// <param name="format">Database file format.</param>
-        /// <returns>Database file.</returns>
-        /// <exception cref="WireException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<FileResponse> DatabaseDownloadAsync(string id, DatabaseFormat format, System.Threading.CancellationToken cancellationToken)
-        {
-            if (id == null)
-                throw new System.ArgumentNullException("id");
-
-            if (format == null)
-                throw new System.ArgumentNullException("format");
-
-            var client_ = _httpClient;
-            var disposeClient_ = false;
-            try
-            {
-                using (var request_ = new System.Net.Http.HttpRequestMessage())
-                {
-                    request_.Method = new System.Net.Http.HttpMethod("GET");
-                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/gzip"));
-
-                    var urlBuilder_ = new System.Text.StringBuilder();
-                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
-                    // Operation Path: "api/v1/database/download"
-                    urlBuilder_.Append("api/v1/database/download");
-                    urlBuilder_.Append('?');
-                    urlBuilder_.Append(System.Uri.EscapeDataString("id")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
-                    urlBuilder_.Append(System.Uri.EscapeDataString("format")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(format, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
-                    urlBuilder_.Length--;
-
-                    PrepareRequest(client_, request_, urlBuilder_);
-
-                    var url_ = urlBuilder_.ToString();
-                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
-
-                    PrepareRequest(client_, request_, url_);
-
-                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-                    var disposeResponse_ = true;
-                    try
-                    {
-                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
-                        foreach (var item_ in response_.Headers.NonValidated)
-                            headers_[item_.Key] = item_.Value;
-                        if (response_.Content != null && response_.Content.Headers != null)
-                        {
-                            foreach (var item_ in response_.Content.Headers)
-                                headers_[item_.Key] = item_.Value;
-                        }
-
-                        ProcessResponse(client_, response_);
-
-                        var status_ = (int)response_.StatusCode;
-                        if (status_ == 200 || status_ == 206)
-                        {
-                            var responseStream_ = response_.Content == null ? System.IO.Stream.Null : await ReadAsStreamAsync(response_.Content, cancellationToken).ConfigureAwait(false);
-                            var fileResponse_ = new FileResponse(status_, headers_, responseStream_, null, response_);
-                            disposeClient_ = false; disposeResponse_ = false; // response and client are disposed by FileResponse
-                            return fileResponse_;
-                        }
-                        else
-                        if (status_ == 400)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbInvalidFormatError>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new WireException<DbInvalidFormatError>("The request query parameters were malformed.\nPossible `rc` values: `INVALID_FORMAT`, `INVALID_ID`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        if (status_ == 401)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbInvalidApiKeyError>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new WireException<DbInvalidApiKeyError>("The `apikey` query parameter was missing or not recognized.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        if (status_ == 403)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbUnauthorizedIdError>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new WireException<DbUnauthorizedIdError>("The `apikey` is valid but is not authorized for the requested database ID.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        if (status_ == 404)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbNotFoundError>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new WireException<DbNotFoundError>("The requested database file does not exist on the server.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        {
-                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
-                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
-                        }
-                    }
-                    finally
-                    {
-                        if (disposeResponse_)
-                            response_.Dispose();
-                    }
-                }
-            }
-            finally
-            {
-                if (disposeClient_)
-                    client_.Dispose();
-            }
-        }
-
-        /// <summary>
-        /// Checksums
-        /// </summary>
-        /// <remarks>
-        /// Returns MD5, SHA-1, SHA-256, and SHA-512 checksums for the currently
-        /// <br/>published version of the requested database.
-        /// </remarks>
-        /// <param name="id">Database identifier (e.g. `vpn_ip_v1`, `resproxy_provider_v1`).</param>
-        /// <param name="format">Database file format.</param>
-        /// <returns>Checksums for the requested database.</returns>
-        /// <exception cref="WireException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<DbChecksumSuccessResponse> DatabaseChecksumAsync(string id, DatabaseFormat format)
-        {
-            return DatabaseChecksumAsync(id, format, System.Threading.CancellationToken.None);
-        }
-
-        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
-        /// <summary>
-        /// Checksums
-        /// </summary>
-        /// <remarks>
-        /// Returns MD5, SHA-1, SHA-256, and SHA-512 checksums for the currently
-        /// <br/>published version of the requested database.
-        /// </remarks>
-        /// <param name="id">Database identifier (e.g. `vpn_ip_v1`, `resproxy_provider_v1`).</param>
-        /// <param name="format">Database file format.</param>
-        /// <returns>Checksums for the requested database.</returns>
-        /// <exception cref="WireException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<DbChecksumSuccessResponse> DatabaseChecksumAsync(string id, DatabaseFormat format, System.Threading.CancellationToken cancellationToken)
-        {
-            if (id == null)
-                throw new System.ArgumentNullException("id");
-
-            if (format == null)
-                throw new System.ArgumentNullException("format");
-
-            var client_ = _httpClient;
-            var disposeClient_ = false;
-            try
-            {
-                using (var request_ = new System.Net.Http.HttpRequestMessage())
-                {
-                    request_.Method = new System.Net.Http.HttpMethod("GET");
-                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
-
-                    var urlBuilder_ = new System.Text.StringBuilder();
-                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
-                    // Operation Path: "api/v1/database/checksum"
-                    urlBuilder_.Append("api/v1/database/checksum");
-                    urlBuilder_.Append('?');
-                    urlBuilder_.Append(System.Uri.EscapeDataString("id")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
-                    urlBuilder_.Append(System.Uri.EscapeDataString("format")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(format, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
-                    urlBuilder_.Length--;
-
-                    PrepareRequest(client_, request_, urlBuilder_);
-
-                    var url_ = urlBuilder_.ToString();
-                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
-
-                    PrepareRequest(client_, request_, url_);
-
-                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-                    var disposeResponse_ = true;
-                    try
-                    {
-                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
-                        foreach (var item_ in response_.Headers.NonValidated)
-                            headers_[item_.Key] = item_.Value;
-                        if (response_.Content != null && response_.Content.Headers != null)
-                        {
-                            foreach (var item_ in response_.Content.Headers)
-                                headers_[item_.Key] = item_.Value;
-                        }
-
-                        ProcessResponse(client_, response_);
-
-                        var status_ = (int)response_.StatusCode;
-                        if (status_ >= 200 && status_ < 300)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbChecksumSuccessResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            return objectResponse_.Object;
-                        }
-                        else
-                        if (status_ == 400)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbInvalidFormatError>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new WireException<DbInvalidFormatError>("The request query parameters were malformed.\nPossible `rc` values: `INVALID_FORMAT`, `INVALID_ID`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        if (status_ == 401)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbInvalidApiKeyError>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new WireException<DbInvalidApiKeyError>("The `apikey` query parameter was missing or not recognized.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        if (status_ == 403)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbUnauthorizedIdError>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new WireException<DbUnauthorizedIdError>("The `apikey` is valid but is not authorized for the requested database ID.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        if (status_ == 404)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbNotFoundError>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new WireException<DbNotFoundError>("The requested database file does not exist on the server.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        {
-                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
-                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
-                        }
-                    }
-                    finally
-                    {
-                        if (disposeResponse_)
-                            response_.Dispose();
-                    }
-                }
-            }
-            finally
-            {
-                if (disposeClient_)
-                    client_.Dispose();
-            }
-        }
-
-        /// <summary>
-        /// Metadata
-        /// </summary>
-        /// <remarks>
-        /// Returns publish freshness information for the currently published version
-        /// <br/>of the requested database: when it was last updated, how many entries
-        /// <br/>the dataset contains, and the size of each output format in bytes.
-        /// </remarks>
-        /// <param name="id">Database identifier (e.g. `vpn_ip_v1`, `resproxy_provider_v1`).</param>
-        /// <returns>Metadata for the requested database.</returns>
-        /// <exception cref="WireException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<DbMetadataSuccessResponse> DatabaseMetadataAsync(string id)
-        {
-            return DatabaseMetadataAsync(id, System.Threading.CancellationToken.None);
-        }
-
-        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
-        /// <summary>
-        /// Metadata
-        /// </summary>
-        /// <remarks>
-        /// Returns publish freshness information for the currently published version
-        /// <br/>of the requested database: when it was last updated, how many entries
-        /// <br/>the dataset contains, and the size of each output format in bytes.
-        /// </remarks>
-        /// <param name="id">Database identifier (e.g. `vpn_ip_v1`, `resproxy_provider_v1`).</param>
-        /// <returns>Metadata for the requested database.</returns>
-        /// <exception cref="WireException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<DbMetadataSuccessResponse> DatabaseMetadataAsync(string id, System.Threading.CancellationToken cancellationToken)
-        {
-            if (id == null)
-                throw new System.ArgumentNullException("id");
-
-            var client_ = _httpClient;
-            var disposeClient_ = false;
-            try
-            {
-                using (var request_ = new System.Net.Http.HttpRequestMessage())
-                {
-                    request_.Method = new System.Net.Http.HttpMethod("GET");
-                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
-
-                    var urlBuilder_ = new System.Text.StringBuilder();
-                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
-                    // Operation Path: "api/v1/database/metadata"
-                    urlBuilder_.Append("api/v1/database/metadata");
-                    urlBuilder_.Append('?');
-                    urlBuilder_.Append(System.Uri.EscapeDataString("id")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
-                    urlBuilder_.Length--;
-
-                    PrepareRequest(client_, request_, urlBuilder_);
-
-                    var url_ = urlBuilder_.ToString();
-                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
-
-                    PrepareRequest(client_, request_, url_);
-
-                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-                    var disposeResponse_ = true;
-                    try
-                    {
-                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
-                        foreach (var item_ in response_.Headers.NonValidated)
-                            headers_[item_.Key] = item_.Value;
-                        if (response_.Content != null && response_.Content.Headers != null)
-                        {
-                            foreach (var item_ in response_.Content.Headers)
-                                headers_[item_.Key] = item_.Value;
-                        }
-
-                        ProcessResponse(client_, response_);
-
-                        var status_ = (int)response_.StatusCode;
-                        if (status_ >= 200 && status_ < 300)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbMetadataSuccessResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            return objectResponse_.Object;
-                        }
-                        else
-                        if (status_ == 400)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbInvalidFormatError>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new WireException<DbInvalidFormatError>("The request query parameters were malformed.\nPossible `rc` values: `INVALID_FORMAT`, `INVALID_ID`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        if (status_ == 401)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbInvalidApiKeyError>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new WireException<DbInvalidApiKeyError>("The `apikey` query parameter was missing or not recognized.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        if (status_ == 403)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbUnauthorizedIdError>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new WireException<DbUnauthorizedIdError>("The `apikey` is valid but is not authorized for the requested database ID.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        if (status_ == 404)
-                        {
-                            var objectResponse_ = await ReadObjectResponseAsync<DbNotFoundError>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            throw new WireException<DbNotFoundError>("The requested database file does not exist on the server.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
-                        }
-                        else
-                        {
-                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
-                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
-                        }
-                    }
-                    finally
-                    {
-                        if (disposeResponse_)
-                            response_.Dispose();
-                    }
-                }
-            }
-            finally
-            {
-                if (disposeClient_)
-                    client_.Dispose();
-            }
-        }
-
-        /// <summary>
         /// Identity
         /// </summary>
         /// <remarks>
@@ -3576,9 +3142,9 @@ namespace InternetData
         /// Answers what InternetData knows about one domain from its latest snapshots: on every plan whether it
         /// <br/>is registered and which DNS record types it has; from the starter tier the records themselves, up to
         /// <br/>100 a type, the organization's IP ranges and whether it is a disposable email domain; from the scale tier
-        /// <br/>the network announcing each address, the other domains on its first IPv4 address, the domains naming it
-        /// <br/>their nameserver or mail server, what its home page says of itself and links to, and the domains whose
-        /// <br/>home page redirects or links to it; on the max tier the company IP Company names by it. An
+        /// <br/>the network announcing each address, the domains naming it their nameserver or mail server, what its home
+        /// <br/>page says of itself and links to, and the domains whose home page redirects or links to it; on the max
+        /// <br/>tier the other domains on its first IPv4 address and the company IP Company names by it. An
         /// <br/>internationalized name is answered under its punycode spelling.
         /// </remarks>
         /// <param name="domain">The domain to look up.</param>
@@ -3597,9 +3163,9 @@ namespace InternetData
         /// Answers what InternetData knows about one domain from its latest snapshots: on every plan whether it
         /// <br/>is registered and which DNS record types it has; from the starter tier the records themselves, up to
         /// <br/>100 a type, the organization's IP ranges and whether it is a disposable email domain; from the scale tier
-        /// <br/>the network announcing each address, the other domains on its first IPv4 address, the domains naming it
-        /// <br/>their nameserver or mail server, what its home page says of itself and links to, and the domains whose
-        /// <br/>home page redirects or links to it; on the max tier the company IP Company names by it. An
+        /// <br/>the network announcing each address, the domains naming it their nameserver or mail server, what its home
+        /// <br/>page says of itself and links to, and the domains whose home page redirects or links to it; on the max
+        /// <br/>tier the other domains on its first IPv4 address and the company IP Company names by it. An
         /// <br/>internationalized name is answered under its punycode spelling.
         /// </remarks>
         /// <param name="domain">The domain to look up.</param>
@@ -4560,28 +4126,6 @@ namespace InternetData
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial class DbChecksumSuccessResponse
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("rc")]
-        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<DbChecksumSuccessResponseRc>))]
-        public DbChecksumSuccessResponseRc Rc { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("data")]
-        public DatabaseChecksums Data { get; set; } = new DatabaseChecksums();
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DatabaseChecksums
     {
 
@@ -4608,156 +4152,6 @@ namespace InternetData
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("sha512")]
         public string Sha512 { get; set; } = default!;
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial class DbMetadataSuccessResponse
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("rc")]
-        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<DbMetadataSuccessResponseRc>))]
-        public DbMetadataSuccessResponseRc Rc { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("data")]
-        public DbMetadata Data { get; set; } = new DbMetadata();
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial class DbMetadata
-    {
-
-        /// <summary>
-        /// ISO-8601 calendar date (YYYY-MM-DD) on which the currently published version was generated.
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("updated")]
-        public System.DateOnly Updated { get; set; } = default!;
-
-        /// <summary>
-        /// Number of data rows in the published dataset (excluding the CSV header).
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("entries")]
-        public long Entries { get; set; } = default!;
-
-        /// <summary>
-        /// Sizes in bytes of the published files, keyed by format.
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("size")]
-        public Size Size { get; set; } = new Size();
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial class DbInvalidApiKeyError
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("rc")]
-        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<DbInvalidApiKeyErrorRc>))]
-        public DbInvalidApiKeyErrorRc Rc { get; set; } = default!;
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial class DbInvalidFormatError
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("rc")]
-        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<DbInvalidFormatErrorRc>))]
-        public DbInvalidFormatErrorRc Rc { get; set; } = default!;
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial class DbInvalidIdError
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("rc")]
-        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<DbInvalidIdErrorRc>))]
-        public DbInvalidIdErrorRc Rc { get; set; } = default!;
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial class DbUnauthorizedIdError
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("rc")]
-        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<DbUnauthorizedIdErrorRc>))]
-        public DbUnauthorizedIdErrorRc Rc { get; set; } = default!;
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial class DbNotFoundError
-    {
-
-        [System.Text.Json.Serialization.JsonPropertyName("rc")]
-        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<DbNotFoundErrorRc>))]
-        public DbNotFoundErrorRc Rc { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -5644,7 +5038,7 @@ namespace InternetData
         public bool IsRelay { get; set; } = default!;
 
         /// <summary>
-        /// In Residential Proxy IP's 90-day window: a residential proxy exit. On a paid plan.
+        /// In Residential Proxy IP's 90-day window: a residential proxy exit. An IPv6 address counts for 7 days after any address in its /64 was one. On a paid plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_resproxy")]
         public bool? IsResproxy { get; set; } = default!;
@@ -5656,7 +5050,7 @@ namespace InternetData
         public bool? IsDcproxy { get; set; } = default!;
 
         /// <summary>
-        /// In Mobile Proxy IP's 90-day window. On a paid plan.
+        /// In Mobile Proxy IP's 90-day window. An IPv6 address counts for 7 days after any address in its /64 was. On a paid plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_mobproxy")]
         public bool? IsMobproxy { get; set; } = default!;
@@ -5887,7 +5281,7 @@ namespace InternetData
         public ReverseIp? ReverseIp { get; set; } = default!;
 
         /// <summary>
-        /// `reverse_ip` under its name before 2026-12-02, the same object, served beside it until the next major version.
+        /// No longer returned: read `reverse_ip`, its name since 2026-12-02. It stays in this specification until the client libraries' next major version.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hosted_domains")]
         [System.Obsolete("Use ReverseIp, the same object.")]
@@ -5900,9 +5294,10 @@ namespace InternetData
         public UserAgentVerdict? UserAgent { get; set; } = default!;
 
         /// <summary>
-        /// On every answer, `false`: a key past its organization's quota, or a paid key's overage cap, is refused with a `429` rather than answered (since 2026-12-04), and the member stays for the clients that read it.
+        /// No longer returned: a key past its organization's quota, or a paid key's overage cap, is refused with a `429`, never answered with fewer fields. It stays in this specification until the client libraries' next major version.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
+        [System.Obsolete("No longer returned.")]
         public bool? CapReached { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
@@ -5955,9 +5350,24 @@ namespace InternetData
 
     }
 
+    /// <summary>
+    /// A proxy pool's sightings of the address in the last 90 days or, where `match` is `block`, of its IPv6 /64
+    /// <br/>in the last 7.
+    /// <br/>
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ProxyDetail
     {
+
+        /// <summary>
+        /// What was seen: `address`, this address itself, or `block`, another address in its /64, the IPv6 block
+        /// <br/>one home or one phone holds. On a `block` match every other field is the /64's, over its 7 days. An
+        /// <br/>address that matches both ways reads `address`, and IPv4 always does. In `resproxy` and `mobproxy`
+        /// <br/>only: a datacenter proxy matches by the address alone.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("match")]
+        public ProxyDetailMatch? Match { get; set; } = default!;
 
         /// <summary>
         /// The proxy pool's ID in its catalog, empty where unattributed.
@@ -5972,7 +5382,7 @@ namespace InternetData
         public string? ProviderName { get; set; } = default!;
 
         /// <summary>
-        /// The first day of the window the address was seen as an exit.
+        /// The first day of the window the address, or on a `block` match its /64, was seen as an exit.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("first_seen")]
         public string? FirstSeen { get; set; } = default!;
@@ -5992,7 +5402,7 @@ namespace InternetData
         /// <summary>
         /// The highest share of the window's days, in percent, on which any one proxy pool saw
         /// <br/>it: an address several pools share reads its busiest pool's share, not the days they
-        /// <br/>saw it on together.
+        /// <br/>saw it on together. The window is 90 days, or 7 on a `block` match, where one day is `14`.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hits_days_pct")]
@@ -6154,7 +5564,7 @@ namespace InternetData
         public string? Country { get; set; } = default!;
 
         /// <summary>
-        /// `high`, `medium` or `low`.
+        /// `high` or `medium`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
         public string? Confidence { get; set; } = default!;
@@ -6211,7 +5621,7 @@ namespace InternetData
         public long? Asn { get; set; } = default!;
 
         /// <summary>
-        /// `high`, `medium` or `low`.
+        /// `high` or `medium`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
         public string? Confidence { get; set; } = default!;
@@ -6325,7 +5735,7 @@ namespace InternetData
         public string Kind { get; set; } = default!;
 
         /// <summary>
-        /// `verified`: the agent's operator vouches for this address as it. `spoofed`: the operator of a bot that publishes its addresses, or whose registered space it uses, does not vouch for this one, or this address posed as the bot before. `unverifiable`: a bot no published list or registered space can confirm. `not_bot`: a browser, an app or a script.
+        /// `verified`: the agent's operator vouches for this address as it. `spoofed`: the operator of a bot that publishes its addresses, or whose registered space it uses, does not vouch for this one, or this address posed as the bot before. `unverifiable`: a bot no published list or registered space can confirm, or an address that may still be its operator's. `not_bot`: a browser, an app or a script.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("verdict")]
         public Verdict Verdict { get; set; } = default!;
@@ -6388,7 +5798,7 @@ namespace InternetData
         public string? VerifiedBy { get; set; } = default!;
 
         /// <summary>
-        /// `high`, `medium` or `low`: how sure we are the address is what the row says.
+        /// `high` or `medium`: how sure we are the address is what the row says.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
         public string? Confidence { get; set; } = default!;
@@ -7200,7 +6610,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// The shape of the deprecated `hosted_domains`: the same as `ReverseIp`, the shape of the member that replaces it.
+    /// The shape of `hosted_domains`, which is no longer returned: the same as `ReverseIp`, the shape of the member that replaced it.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class HostedDomains
@@ -7260,7 +6670,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// The shape of the deprecated `hosted_domains`: the same as `ReverseAsn`, the shape of the member that replaces it.
+    /// The shape of `hosted_domains`, which is no longer returned: the same as `ReverseAsn`, the shape of the member that replaced it.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AsnHostedDomains
@@ -7438,16 +6848,17 @@ namespace InternetData
         public ReverseAsn? ReverseAsn { get; set; } = default!;
 
         /// <summary>
-        /// `reverse_asn` under its name before 2026-12-02, the same object, served beside it until the next major version.
+        /// No longer returned: read `reverse_asn`, its name since 2026-12-02. It stays in this specification until the client libraries' next major version.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hosted_domains")]
         [System.Obsolete("Use ReverseAsn, the same object.")]
         public AsnHostedDomains? HostedDomains { get; set; } = default!;
 
         /// <summary>
-        /// On every answer, `false`: a key past its organization's quota, or a paid key's overage cap, is refused with a `429` rather than answered (since 2026-12-04), and the member stays for the clients that read it.
+        /// No longer returned: a key past its organization's quota, or a paid key's overage cap, is refused with a `429`, never answered with fewer fields. It stays in this specification until the client libraries' next major version.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
+        [System.Obsolete("No longer returned.")]
         public bool? CapReached { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
@@ -7586,7 +6997,7 @@ namespace InternetData
         public DomainReverseIp? ReverseIp { get; set; } = default!;
 
         /// <summary>
-        /// `reverse_ip` under its name before 2026-12-02, the same object, served beside it until the next major version.
+        /// No longer returned: read `reverse_ip`, its name since 2026-12-02. It stays in this specification until the client libraries' next major version.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cohosted_domains")]
         [System.Obsolete("Use ReverseIp, the same object.")]
@@ -7620,9 +7031,10 @@ namespace InternetData
         public DomainBacklinks? Backlinks { get; set; } = default!;
 
         /// <summary>
-        /// On every answer, `false`: a key past its organization's quota, or a paid key's overage cap, is refused with a `429` rather than answered (since 2026-12-04), and the member stays for the clients that read it.
+        /// No longer returned: a key past its organization's quota, or a paid key's overage cap, is refused with a `429`, never answered with fewer fields. It stays in this specification until the client libraries' next major version.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
+        [System.Obsolete("No longer returned.")]
         public bool? CapReached { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
@@ -7703,7 +7115,7 @@ namespace InternetData
     }
 
     /// <summary>
-    /// The shape of the deprecated `cohosted_domains`: the same as `DomainReverseIp`, the shape of the member that replaces it.
+    /// The shape of `cohosted_domains`, which is no longer returned: the same as `DomainReverseIp`, the shape of the member that replaced it.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CohostedDomains
@@ -8775,96 +8187,6 @@ namespace InternetData
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal enum DbChecksumSuccessResponseRc
-    {
-
-        [System.Runtime.Serialization.EnumMember(Value = @"SUCCESS")]
-        SUCCESS = 0,
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal enum DbMetadataSuccessResponseRc
-    {
-
-        [System.Runtime.Serialization.EnumMember(Value = @"SUCCESS")]
-        SUCCESS = 0,
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial class Size
-    {
-
-        /// <summary>
-        /// Size of the gzipped CSV file in bytes.
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("csvgz")]
-        public long Csvgz { get; set; } = default!;
-
-        /// <summary>
-        /// Size of the MMDB file in bytes (omitted when the dataset has no MMDB output).
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("mmdb")]
-        public long? Mmdb { get; set; } = default!;
-
-        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
-
-        [System.Text.Json.Serialization.JsonExtensionData]
-        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal enum DbInvalidApiKeyErrorRc
-    {
-
-        [System.Runtime.Serialization.EnumMember(Value = @"INVALID_APIKEY")]
-        INVALID_APIKEY = 0,
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal enum DbInvalidFormatErrorRc
-    {
-
-        [System.Runtime.Serialization.EnumMember(Value = @"INVALID_FORMAT")]
-        INVALID_FORMAT = 0,
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal enum DbInvalidIdErrorRc
-    {
-
-        [System.Runtime.Serialization.EnumMember(Value = @"INVALID_ID")]
-        INVALID_ID = 0,
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal enum DbUnauthorizedIdErrorRc
-    {
-
-        [System.Runtime.Serialization.EnumMember(Value = @"UNAUTHORIZED_ID")]
-        UNAUTHORIZED_ID = 0,
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal enum DbNotFoundErrorRc
-    {
-
-        [System.Runtime.Serialization.EnumMember(Value = @"DB_NOT_FOUND")]
-        DB_NOT_FOUND = 0,
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<AccountCredentialKind>))]
     public sealed class AccountCredentialKind : System.IEquatable<AccountCredentialKind>, IVocabulary<AccountCredentialKind>
     {
@@ -8906,6 +8228,50 @@ namespace InternetData
         public static bool operator !=(AccountCredentialKind? left, AccountCredentialKind? right) => !(left == right);
 
         static AccountCredentialKind IVocabulary<AccountCredentialKind>.Of(string value) => new(value);
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<ProxyDetailMatch>))]
+    public sealed class ProxyDetailMatch : System.IEquatable<ProxyDetailMatch>, IVocabulary<ProxyDetailMatch>
+    {
+        /// <summary><c>address</c></summary>
+        public static ProxyDetailMatch Address { get; } = new("address");
+
+        /// <summary><c>block</c></summary>
+        public static ProxyDetailMatch Block { get; } = new("block");
+
+        /// <summary>Every value this release was built with, in the spec's order.</summary>
+        public static System.Collections.Generic.IReadOnlyList<ProxyDetailMatch> Known { get; } = [Address, Block];
+
+        /// <summary>A value as the API spells it, one this release was built with or not.</summary>
+        public ProxyDetailMatch(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+        }
+
+        /// <summary>The value as the API spells it.</summary>
+        public string Value { get; }
+
+        /// <summary>
+        /// Whether this release was built with the value, one of <see cref="Known"/>. A value the API
+        /// added since reads as itself with this false, rather than failing the call.
+        /// </summary>
+        public bool IsKnown => System.Linq.Enumerable.Contains(Known, this);
+
+        public bool Equals(ProxyDetailMatch? other) => other is not null && string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        public override bool Equals(object? obj) => Equals(obj as ProxyDetailMatch);
+
+        public override int GetHashCode() => System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>The value as the API spells it.</summary>
+        public override string ToString() => Value;
+
+        public static bool operator ==(ProxyDetailMatch? left, ProxyDetailMatch? right) => left is null ? right is null : left.Equals(right);
+
+        public static bool operator !=(ProxyDetailMatch? left, ProxyDetailMatch? right) => !(left == right);
+
+        static ProxyDetailMatch IVocabulary<ProxyDetailMatch>.Of(string value) => new(value);
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -9055,41 +8421,6 @@ namespace InternetData
         static EntitlementPlanTier IVocabulary<EntitlementPlanTier>.Of(string value) => new(value);
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial class FileResponse : System.IDisposable
-    {
-        private System.IDisposable? _client;
-        private System.IDisposable? _response;
-
-        public int StatusCode { get; private set; }
-
-        public System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.IEnumerable<string>> Headers { get; private set; }
-
-        public System.IO.Stream Stream { get; private set; }
-
-        public bool IsPartial
-        {
-            get { return StatusCode == 206; }
-        }
-
-        public FileResponse(int statusCode, System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.IEnumerable<string>> headers, System.IO.Stream stream, System.IDisposable? client, System.IDisposable? response)
-        {
-            StatusCode = statusCode;
-            Headers = headers;
-            Stream = stream;
-            _client = client;
-            _response = response;
-        }
-
-        public void Dispose()
-        {
-            Stream.Dispose();
-            if (_response != null)
-                _response.Dispose();
-            if (_client != null)
-                _client.Dispose();
-        }
-    }
 
 
     [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
