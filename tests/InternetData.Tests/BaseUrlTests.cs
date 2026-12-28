@@ -1,3 +1,8 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+
 using Xunit;
 
 namespace InternetData.Tests;
@@ -134,5 +139,99 @@ public class BaseUrlTests
 
         Assert.Throws<ArgumentException>(
             () => new InternetDataClient(http, new InternetDataClientOptions { BaseUrl = baseUrl }));
+    }
+
+    // A login in the base URL beside an API key: every API request carries the key, once, and the
+    // login is never sent in its place. Read off the wire, past .NET's own transport.
+    [Fact]
+    public async Task AnApiKeyIsSentOnceAndALoginInTheBaseUrlNeverReplacesIt()
+    {
+        using var origin = new Recorder(Stub.LookupBody("8.8.8.8"));
+        using var client = new InternetDataClient(new InternetDataClientOptions
+        {
+            ApiKey = "k",
+            BaseUrl = $"http://user:pass@{origin.Authority}",
+            Retries = 0,
+        });
+
+        await client.LookupAsync("8.8.8.8");
+        await client.LookupBatchAsync(["1.1.1.1", "9.9.9.9"]);
+        await client.Database.ListAsync();
+        await client.Database.DownloadUrlAsync("bogon_ip_v1", DatabaseFormat.Csvgz);
+
+        Assert.Equal(4, origin.Requests.Count);
+        Assert.All(origin.Requests, sent => Assert.Equal(["Authorization: Bearer k"], sent));
+    }
+
+    // A local HTTP server that keeps each request's Authorization lines as they arrived.
+    private sealed class Recorder : IDisposable
+    {
+        private readonly TcpListener listener = new(IPAddress.Loopback, 0);
+        private readonly List<string[]> requests = [];
+        private readonly string lookup;
+
+        internal Recorder(string lookup)
+        {
+            this.lookup = lookup;
+            listener.Start();
+            _ = ServeAsync();
+        }
+
+        internal string Authority => $"127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}";
+
+        internal IReadOnlyList<string[]> Requests
+        {
+            get
+            {
+                lock (requests)
+                {
+                    return requests.ToArray();
+                }
+            }
+        }
+
+        public void Dispose() => listener.Stop();
+
+        private async Task ServeAsync()
+        {
+            while (true)
+            {
+                using var connection = await listener.AcceptTcpClientAsync();
+                var stream = connection.GetStream();
+                var reader = new StreamReader(stream, Encoding.Latin1);
+                var line = await reader.ReadLineAsync() ?? "";
+                var sent = new List<string>();
+                var length = 0;
+                for (var header = await reader.ReadLineAsync(); !string.IsNullOrEmpty(header); header = await reader.ReadLineAsync())
+                {
+                    if (header.StartsWith("Authorization:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        sent.Add(header);
+                    }
+                    if (header.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        length = int.Parse(header.AsSpan("Content-Length:".Length), CultureInfo.InvariantCulture);
+                    }
+                }
+                // A read into an empty buffer waits for data a GET never sends.
+                if (length > 0)
+                {
+                    await reader.ReadBlockAsync(new char[length]);
+                }
+                lock (requests)
+                {
+                    requests.Add(sent.ToArray());
+                }
+                var answer = line.Contains("/database/download", StringComparison.Ordinal)
+                    ? "HTTP/1.1 302 Found\r\nLocation: http://storage.test/x\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+                    : Ok(line.Contains("/database/list", StringComparison.Ordinal) ? "{\"databases\":[]}"
+                        : line.StartsWith("POST", StringComparison.Ordinal) ? "{\"results\":{},\"errors\":{}}" : lookup);
+                await stream.WriteAsync(Encoding.UTF8.GetBytes(answer));
+            }
+        }
+
+        private static string Ok(string body)
+            => "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n"
+                + $"Content-Length: {Encoding.UTF8.GetByteCount(body)}\r\n\r\n{body}";
     }
 }
