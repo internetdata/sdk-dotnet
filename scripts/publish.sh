@@ -46,7 +46,7 @@ docker run --rm \
     -e DOTNET_ROLL_FORWARD=Major \
     "$SDK_IMAGE" bash -euc '
         dotnet test -c Release
-        dotnet pack src/InternetData/InternetData.csproj -c Release -o artifacts
+        dotnet pack src/InternetData/InternetData.csproj -c Release --no-build -o artifacts
         ls -l artifacts
         if [ -n "$DRY_RUN" ] ; then
             echo "DRY_RUN set, not pushing"

@@ -14,11 +14,20 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
+      # The SDK major CI tests with, in a directory of the job's own: the runner brings a newer
+      # one, which would otherwise build the package.
       - uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: |
             8.0.x
             10.0.x
+      - name: Build with the .NET 10 SDK
+        run: |
+          version="$(dotnet --version)"
+          echo "SDK ${version}"
+          [[ "$version" == 10.* ]]
       # The tag only TRIGGERS this; NuGet publishes whatever the csproj says. Without this check,
       # tagging v1.0.1 against a 1.0.0 csproj silently republishes 1.0.0, or fails as "already
       # published" with a confusing message.
@@ -31,7 +40,11 @@ jobs:
             exit 1
           fi
       - run: dotnet test -c Release
-      - run: dotnet pack src/InternetData/InternetData.csproj -c Release -o artifacts
+      - run: dotnet pack src/InternetData/InternetData.csproj -c Release --no-build -o artifacts
+      - name: The packed assembly is the tested one
+        run: |
+          unzip -p artifacts/InternetData.*.nupkg lib/net8.0/InternetData.dll |
+              cmp - tests/InternetData.Tests/bin/Release/net8.0/InternetData.dll
       # With the NUGET_USER variable set, a nuget.org trusted-publishing policy pushes the package,
       # a new package ID included. The NUGET_API_KEY secret is for when that path is not there.
       - uses: NuGet/login@v1
