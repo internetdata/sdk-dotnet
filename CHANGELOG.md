@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.10.0 - 2026-12-29
+
+### Fixes
+
+- Middleware: read a visitor's address that a proxy wrote with its port ([`09e45c3`](https://github.com/internetdata/sdk-dotnet/commit/09e45c3f77d6e57e274a3bfd2bd7aba5d5ef9ee0))
+- Refuse a BaseUrl whose password ends the host early ([`f11b299`](https://github.com/internetdata/sdk-dotnet/commit/f11b299c1eb90cdf909f269c348f4ffa7142aa3e))
+- Refuse a BaseUrl whose password ends before a dotless host or behind \\ ([`e2f80b2`](https://github.com/internetdata/sdk-dotnet/commit/e2f80b26b475cfe638fdeeee2562f196af8d31dc))
+- Leave the API key and a base URL's login out of options written as JSON ([`364fdd8`](https://github.com/internetdata/sdk-dotnet/commit/364fdd826c332eb6fa2746aa04013221b4119bbf))
+- Leave a supplied HttpClient and half a password out of options written as JSON ([`9213500`](https://github.com/internetdata/sdk-dotnet/commit/9213500ec0f4bb5c131396fdc9eb75a64b5e7475))
+- Middleware: recognize three more crawlers ([`200f9d4`](https://github.com/internetdata/sdk-dotnet/commit/200f9d47d58d957182141e24d8217cc2b0152715))
+
 ## 4.9.0 - 2026-12-28
 
 ### Features
