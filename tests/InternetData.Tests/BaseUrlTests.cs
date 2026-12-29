@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json;
 
 using Xunit;
 
@@ -44,6 +45,68 @@ public class BaseUrlTests
 
         Assert.Equal("BaseUrl", error.ParamName);
         Assert.DoesNotContain("SECRET", error.ToString(), StringComparison.Ordinal);
+    }
+
+    // A raw /, ? or # in a password ends the host early, and the key would go to the host named there.
+    [Fact]
+    public void CorpusAPasswordThatEndsTheHostEarlyIsRefused()
+    {
+        foreach (var url in Corpus.Data.GetProperty("baseUrlLogin").GetProperty("refused").EnumerateArray())
+        {
+            var baseUrl = url.GetString()!;
+            foreach (var borrowed in new[] { false, true })
+            {
+                var handler = new StubHandler(_ => new HttpResponseMessage());
+                var options = new InternetDataClientOptions { ApiKey = "k", BaseUrl = baseUrl };
+
+                var error = Record.Exception(() => borrowed
+                    ? new InternetDataClient(new HttpClient(handler), options)
+                    : new InternetDataClient(options));
+
+                Assert.True(error is ArgumentException { ParamName: "BaseUrl" }, $"taken: {baseUrl}");
+                foreach (var part in new[] { "alice", "123", "456", "internetdata" })
+                {
+                    Assert.DoesNotContain(part, error.Message, StringComparison.Ordinal);
+                }
+                Assert.Empty(handler.Calls);
+            }
+        }
+    }
+
+    [Fact]
+    public void CorpusAPercentEncodedAtIsTaken()
+    {
+        foreach (JsonElement url in Corpus.Data.GetProperty("baseUrlLogin").GetProperty("accepted").EnumerateArray())
+        {
+            using var client = new InternetDataClient(new InternetDataClientOptions { BaseUrl = url.GetString()! });
+        }
+    }
+
+    // More of the same shapes: a password of one segment before a host with no dot, a backslash,
+    // which .NET reads as a slash, and a username alone.
+    [Theory]
+    [InlineData("http://alice:123/456@localhost")]
+    [InlineData("http://alice:/456@proxy")]
+    [InlineData(@"https://alice:123\456@api.example.test")]
+    [InlineData("https://SEC/RET@api.example.test")]
+    [InlineData("https://SEC/RET@127.0.0.1:8080")]
+    public void AnAtThatMayEndAPasswordIsRefused(string baseUrl)
+    {
+        var error = Assert.Throws<ArgumentException>(
+            () => new InternetDataClient(new InternetDataClientOptions { BaseUrl = baseUrl }));
+
+        Assert.Equal("BaseUrl", error.ParamName);
+        Assert.DoesNotContain("RET", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("https://origin.test/a@b")]
+    [InlineData("https://origin.test/v1/@edge")]
+    [InlineData("https://user:pass@origin.test/a@b")]
+    [InlineData("http://[::1]/a@b")]
+    public void AnAtThatIsPlainlyThePathsOwnIsTaken(string baseUrl)
+    {
+        using var client = new InternetDataClient(new InternetDataClientOptions { BaseUrl = baseUrl });
     }
 
     [Fact]

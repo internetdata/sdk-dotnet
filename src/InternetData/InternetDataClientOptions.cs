@@ -15,7 +15,9 @@ public sealed class InternetDataClientOptions
     /// This is the only place the base URL is read. A borrowed <see cref="HttpClient"/>'s
     /// <see cref="HttpClient.BaseAddress"/> is ignored, because the request path is built here.
     /// One that is no <c>http</c> or <c>https</c> URL with a host, or that holds a query or a
-    /// fragment, is an <see cref="ArgumentException"/> from the constructor.
+    /// fragment, is an <see cref="ArgumentException"/> from the constructor, and so is an <c>@</c>
+    /// past the host that may be the end of a password: percent-encode a <c>/</c>, <c>?</c> or
+    /// <c>#</c> in a password, and an <c>@</c> in a path.
     /// </remarks>
     public string BaseUrl { get; set; } = InternetDataClient.DefaultBaseUrl;
 

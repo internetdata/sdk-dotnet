@@ -160,7 +160,7 @@ public sealed class InternetDataClient : IDisposable
     }
 
     // The URL less any `user:password@` before its host.
-    private static string WithoutLogin(string url)
+    internal static string WithoutLogin(string url)
     {
         var host = url.IndexOf("://", StringComparison.Ordinal) + 3;
         if (host < 3)
@@ -170,6 +170,32 @@ public sealed class InternetDataClient : IDisposable
         var end = url.IndexOfAny(['/', '\\', '?', '#'], host);
         var at = url[host..(end < 0 ? url.Length : end)].LastIndexOf('@');
         return at < 0 ? url : url.Remove(host, at + 1);
+    }
+
+    // A raw /, ? or # in a password ends the host early, so `alice:123/456@api.example.com` is the
+    // host `alice`, port 123, and the key would go there. So an @ past the host is taken only where
+    // it cannot have ended a password: none followed by what looks like a host, and none after a
+    // host written with a port, which is what `user:123` reads as. Asked of a URL holding `://`.
+    internal static bool HoldsStrayAt(string url)
+    {
+        var host = url.IndexOf("://", StringComparison.Ordinal) + 3;
+        var end = url.IndexOfAny(['/', '\\', '?', '#'], host);
+        if (end < 0 || url.IndexOf('@', end) < 0)
+        {
+            return false;
+        }
+        var authority = url.AsSpan(host, end - host);
+        authority = authority[(authority.LastIndexOf('@') + 1)..];
+        var colon = authority.LastIndexOf(':');
+        if (colon >= 0 && authority[(colon + 1)..].IndexOfAnyExceptInRange('0', '9') < 0)
+        {
+            return true;
+        }
+        return url[end..].Split('@').Skip(1).Any(after =>
+        {
+            var stop = after.IndexOfAny(['/', '\\', '?', '#']);
+            return (stop < 0 ? after : after[..stop]).IndexOfAny(['.', ':']) >= 0;
+        });
     }
 
     // The spellings the API reads as an address: four decimal octets with no leading zero, or IPv6
@@ -208,6 +234,12 @@ public sealed class InternetDataClient : IDisposable
         {
             throw new ArgumentException(
                 "BaseUrl holds a query or a fragment", nameof(InternetDataClientOptions.BaseUrl));
+        }
+        if (path.Contains("://", StringComparison.Ordinal) && HoldsStrayAt(path))
+        {
+            throw new ArgumentException(
+                "BaseUrl holds an @ past its host: percent-encode a /, ? or # in a password, and an @ in a path",
+                nameof(InternetDataClientOptions.BaseUrl));
         }
         if (borrowed?.BaseAddress is not null && !path.Contains("://", StringComparison.Ordinal)
             && (path.StartsWith('/') || !Uri.TryCreate(path, UriKind.Absolute, out _)))
