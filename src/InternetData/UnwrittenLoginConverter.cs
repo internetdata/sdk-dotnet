@@ -21,8 +21,9 @@ public sealed class UnwrittenLoginConverter : JsonConverter<string>
     public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options)
     {
         var url = InternetDataClient.WithoutLogin(value);
-        var hidden = url.Contains('@')
-            && (!url.Contains("://", StringComparison.Ordinal) || InternetDataClient.HoldsStrayAt(url));
+        // With a login cut off, an @ that is left may be the rest of it.
+        var hidden = url.Contains('@') && (url != value
+            || !url.Contains("://", StringComparison.Ordinal) || InternetDataClient.HoldsStrayAt(url));
         writer.WriteStringValue(hidden ? null : url);
     }
 }

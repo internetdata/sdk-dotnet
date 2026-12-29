@@ -69,8 +69,10 @@ public sealed class InternetDataClientOptions
     /// <remarks>
     /// It MUST NOT follow redirects, or
     /// <see cref="DatabaseApi.DownloadUrlAsync(string, DatabaseFormat, CancellationToken)"/> would fetch the
-    /// database instead of returning its link. A client supplied here is never disposed.
+    /// database instead of returning its link. A client supplied here is never disposed, and is left
+    /// out of these options written as JSON, since its default headers may hold a token of yours.
     /// </remarks>
+    [JsonIgnore]
     public HttpClient? HttpClient { get; set; }
 }
 

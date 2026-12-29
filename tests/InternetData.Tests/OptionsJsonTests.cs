@@ -39,6 +39,10 @@ public class OptionsJsonTests
     [InlineData("https://alice:123?5ec2e7@api.internetdata.io", null)]
     [InlineData("https://alice:123#5ec2e7@api.internetdata.io", null)]
     [InlineData("alice:5ec2e7@proxy.example.test", null)]
+    [InlineData("https://alice:5ec2e7/x@localhost", null)]
+    [InlineData("https://5ec2e7/x@localhost", null)]
+    [InlineData("http://alice:p@5ec2e7/word@proxy", null)]
+    [InlineData(@"https:\\alice:123/5ec2e7@api.internetdata.io", null)]
     // One with no login is written as it is.
     [InlineData("https://proxy.example.test/v1", "https://proxy.example.test/v1")]
     [InlineData("https://proxy.example.test/a@b", "https://proxy.example.test/a@b")]
@@ -54,6 +58,17 @@ public class OptionsJsonTests
             using var parsed = JsonDocument.Parse(json);
             Assert.Equal(written, parsed.RootElement.GetProperty("BaseUrl").GetString());
         }
+    }
+
+    [Fact]
+    public void ASuppliedHttpClientIsNotWritten()
+    {
+        using var http = new HttpClient();
+        http.DefaultRequestHeaders.Add("Authorization", "Bearer 5ec2e7");
+
+        var json = JsonSerializer.Serialize(new InternetDataClientOptions { HttpClient = http });
+
+        Assert.DoesNotContain("5ec2e7", json, StringComparison.Ordinal);
     }
 
     // A source generator drops a converter the app's assembly cannot reach, and writes the secret.
