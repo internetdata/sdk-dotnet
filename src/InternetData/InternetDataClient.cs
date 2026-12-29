@@ -174,8 +174,8 @@ public sealed class InternetDataClient : IDisposable
 
     // A raw /, ? or # in a password ends the host early, so `alice:123/456@api.example.com` is the
     // host `alice`, port 123, and the key would go there. So an @ past the host is taken only where
-    // it cannot have ended a password: none followed by what looks like a host, and none after a
-    // host written with a port, which is what `user:123` reads as. Asked of a URL holding `://`.
+    // it can hardly have ended a password: after a host with a dot and no port (`user:123` reads as
+    // a host with one), and followed by nothing that looks like a host. Asked of a URL with `://`.
     internal static bool HoldsStrayAt(string url)
     {
         var host = url.IndexOf("://", StringComparison.Ordinal) + 3;
@@ -186,8 +186,7 @@ public sealed class InternetDataClient : IDisposable
         }
         var authority = url.AsSpan(host, end - host);
         authority = authority[(authority.LastIndexOf('@') + 1)..];
-        var colon = authority.LastIndexOf(':');
-        if (colon >= 0 && authority[(colon + 1)..].IndexOfAnyExceptInRange('0', '9') < 0)
+        if (!authority.Contains('.') || authority.Contains(':'))
         {
             return true;
         }
@@ -235,7 +234,9 @@ public sealed class InternetDataClient : IDisposable
             throw new ArgumentException(
                 "BaseUrl holds a query or a fragment", nameof(InternetDataClientOptions.BaseUrl));
         }
-        if (path.Contains("://", StringComparison.Ordinal) && HoldsStrayAt(path))
+        // .NET reads a backslash as a slash, `https:\\host` included, so the check does too.
+        var slashed = path.Replace('\\', '/');
+        if (slashed.Contains("://", StringComparison.Ordinal) && HoldsStrayAt(slashed))
         {
             throw new ArgumentException(
                 "BaseUrl holds an @ past its host: percent-encode a /, ? or # in a password, and an @ in a path",

@@ -90,6 +90,11 @@ public class BaseUrlTests
     [InlineData(@"https://alice:123\456@api.example.test")]
     [InlineData("https://SEC/RET@api.example.test")]
     [InlineData("https://SEC/RET@127.0.0.1:8080")]
+    // A host with no dot, after a password holding an @ too, or after a username alone.
+    [InlineData("http://alice:p@ss/word@proxy")]
+    [InlineData("http://SEC/RET@localhost")]
+    [InlineData(@"https:\\alice:123/456@api.example.test")]
+    [InlineData(@"https:/\alice:123/456@api.example.test")]
     public void AnAtThatMayEndAPasswordIsRefused(string baseUrl)
     {
         var error = Assert.Throws<ArgumentException>(
@@ -103,7 +108,6 @@ public class BaseUrlTests
     [InlineData("https://origin.test/a@b")]
     [InlineData("https://origin.test/v1/@edge")]
     [InlineData("https://user:pass@origin.test/a@b")]
-    [InlineData("http://[::1]/a@b")]
     public void AnAtThatIsPlainlyThePathsOwnIsTaken(string baseUrl)
     {
         using var client = new InternetDataClient(new InternetDataClientOptions { BaseUrl = baseUrl });
