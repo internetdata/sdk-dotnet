@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -53,10 +54,18 @@ public class MiddlewareOptions<TRequest>
     /// </summary>
     public InternetDataClient? Client { get; set; }
 
-    /// <summary>Your API key. Ignored when <see cref="Client"/> is set.</summary>
+    /// <summary>
+    /// Your API key. Ignored when <see cref="Client"/> is set. Serializing these options to JSON
+    /// writes it as null.
+    /// </summary>
+    [JsonConverter(typeof(UnwrittenSecretConverter))]
     public string? ApiKey { get; set; }
 
-    /// <summary>Where the API is. Ignored when <see cref="Client"/> is set.</summary>
+    /// <summary>
+    /// Where the API is. Ignored when <see cref="Client"/> is set. Serializing these options to JSON
+    /// leaves a <c>user:password@</c> out of it.
+    /// </summary>
+    [JsonConverter(typeof(UnwrittenLoginConverter))]
     public string? BaseUrl { get; set; }
 
     /// <summary>How long a lookup may hold the request. Ignored when <see cref="Client"/> is set.</summary>

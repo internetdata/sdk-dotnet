@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace InternetData;
 
 /// <summary>Settings for an <see cref="InternetDataClient"/>. Every one of them has a working default.</summary>
@@ -6,8 +8,9 @@ public sealed class InternetDataClientOptions
     /// <summary>
     /// Your API key, from the console at https://app.internetdata.io, where a free one needs no card.
     /// A batch needs a key on a paid plan, and a database download one carrying the
-    /// <c>db.download</c> scope.
+    /// <c>db.download</c> scope. Serializing these options to JSON writes it as null.
     /// </summary>
+    [JsonConverter(typeof(UnwrittenSecretConverter))]
     public string? ApiKey { get; set; }
 
     /// <summary>Where the API lives. Defaults to <see cref="InternetDataClient.DefaultBaseUrl"/>.</summary>
@@ -17,8 +20,10 @@ public sealed class InternetDataClientOptions
     /// One that is no <c>http</c> or <c>https</c> URL with a host, or that holds a query or a
     /// fragment, is an <see cref="ArgumentException"/> from the constructor, and so is an <c>@</c>
     /// past the host that may be the end of a password: percent-encode a <c>/</c>, <c>?</c> or
-    /// <c>#</c> in a password, and an <c>@</c> in a path.
+    /// <c>#</c> in a password, and an <c>@</c> in a path. Serializing these options to JSON leaves a
+    /// <c>user:password@</c> out of it.
     /// </remarks>
+    [JsonConverter(typeof(UnwrittenLoginConverter))]
     public string BaseUrl { get; set; } = InternetDataClient.DefaultBaseUrl;
 
     /// <summary>Set false to answer every lookup from the network.</summary>
