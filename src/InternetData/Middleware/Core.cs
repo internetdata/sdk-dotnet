@@ -75,6 +75,7 @@ public class MiddlewareOptions<TRequest>
     public int Retries { get; set; } = DefaultRetries;
 
     /// <summary>How the client address is decided. Defaults to the framework's own accessor.</summary>
+    [JsonIgnore]
     public Func<TRequest, string?>? IpSelector { get; set; }
 
     /// <summary>What to block on. Leave it null to only enrich the request.</summary>
@@ -87,18 +88,21 @@ public class MiddlewareOptions<TRequest>
     public MissingField OnMissingField { get; set; } = MissingField.Warn;
 
     /// <summary>Skip classification for this request entirely.</summary>
+    [JsonIgnore]
     public Func<TRequest, bool>? Skip { get; set; }
 
     /// <summary>
     /// Where warnings go, the one for a lookup that failed to get through among them. Defaults to
     /// Console.Error.
     /// </summary>
+    [JsonIgnore]
     public Action<string>? OnWarn { get; set; }
 
     /// <summary>
     /// Where error-level messages go: the one a lookup past its quota raises, and the one a refused
     /// API key or a wrong base URL raises, each at most once a minute. Defaults to Console.Error.
     /// </summary>
+    [JsonIgnore]
     public Action<string>? OnError { get; set; }
 
     /// <summary>

@@ -30,6 +30,27 @@ public class OptionsJsonTests
         Assert.DoesNotContain("5ec2e7", json, StringComparison.Ordinal);
     }
 
+    // Delegates have no JSON, and a framework package sets two of them as it mounts.
+    [Fact]
+    public void TheMiddlewaresOptionsAreWrittenOnceTheirCallbacksAreSet()
+    {
+        var options = new MiddlewareOptions<string>
+        {
+            ApiKey = Key,
+            BaseUrl = "https://alice:5ec2e7@proxy.example.test",
+            IpSelector = request => request,
+            Skip = _ => false,
+            OnWarn = _ => { },
+            OnError = _ => { },
+            BlockCondition = [new Condition { ["is_vpn"] = true, ["user_agent"] = new Condition { ["verdict"] = Verdict.Spoofed } }],
+        };
+
+        var json = JsonSerializer.Serialize(options);
+
+        Assert.DoesNotContain("5ec2e7", json, StringComparison.Ordinal);
+        Assert.Contains("\"is_vpn\":true", json, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("https://alice:5ec2e7@proxy.example.test/v1", "https://proxy.example.test/v1")]
     [InlineData("https://5ec2e7@proxy.example.test", "https://proxy.example.test")]
