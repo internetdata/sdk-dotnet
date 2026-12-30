@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+
 namespace InternetData;
 
 /// <summary>
@@ -21,7 +24,12 @@ namespace InternetData;
 /// </remarks>
 public sealed class Result
 {
+    private static readonly JsonSerializerOptions CopyOptions = new() { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+
     private readonly LookupResponse raw;
+
+    // The answer as JSON, written once: what the cache keeps is never handed out, so it never changes.
+    private byte[]? kept;
 
     private Result(LookupResponse raw)
     {
@@ -29,6 +37,10 @@ public sealed class Result
     }
 
     internal static Result Of(LookupResponse body) => new(body);
+
+    // A caller's own of an answer the client keeps: the wire object's members can be set.
+    internal Result Copy() => new(JsonSerializer.Deserialize<LookupResponse>(
+        kept ??= JsonSerializer.SerializeToUtf8Bytes(raw, CopyOptions), CopyOptions)!);
 
     /// <summary>
     /// The answer a bogon gets, in the full shape the API serves one on a paid plan: every flag
@@ -412,8 +424,8 @@ public sealed class Result
 
     /// <summary>The response exactly as it came off the wire.</summary>
     /// <remarks>
-    /// The same instance is handed to every later caller that hits this address in the cache, so
-    /// treat it as read only.
+    /// Each call's answer is a copy of its own, so an edit to it never reaches the cache or another
+    /// caller.
     /// </remarks>
     public LookupResponse Raw => raw;
 

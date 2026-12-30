@@ -340,7 +340,11 @@ public sealed class InternetDataClient : IDisposable
     /// </exception>
     public async Task<Result> LookupAsync(
         string ip, LookupOptions? options, CancellationToken cancellationToken = default)
-        => Capped(await LookupOneAsync(ip, options, cancellationToken).ConfigureAwait(false));
+    {
+        var result = await LookupOneAsync(ip, options, cancellationToken).ConfigureAwait(false);
+        // With a cache on, this is the answer the cache and every caller sharing its request hold.
+        return Capped(cache is null ? result : result.Copy());
+    }
 
     private async Task<Result> LookupOneAsync(
         string ip, LookupOptions? options, CancellationToken cancellationToken)
@@ -434,6 +438,14 @@ public sealed class InternetDataClient : IDisposable
         => IsCapped(result)
             ? BatchResult.Failed(new CappedAnswerException<Result>(result))
             : BatchResult.Found(result);
+
+    // A batch entry holding the caller's own copy of an answer the cache keeps.
+    private static BatchResult Own(BatchResult entry) => entry switch
+    {
+        { Result: { } result } => BatchResult.Found(result.Copy()),
+        { Error: CappedAnswerException<Result> capped } => BatchResult.Failed(new CappedAnswerException<Result>(capped.Result.Copy())),
+        _ => entry,
+    };
 
     // One GET for one address, cached once it answers. The agent goes in the query as it is, so
     // one past the API's 1024 characters is sent for the API to cut, never refused here.
@@ -754,7 +766,8 @@ public sealed class InternetDataClient : IDisposable
         var byAsked = new Dictionary<string, BatchResult>(StringComparer.Ordinal);
         foreach (var ip in asked)
         {
-            byAsked[ip] = answers[askedKeys[ip]];
+            var answer = answers[askedKeys[ip]];
+            byAsked[ip] = cache is null ? answer : Own(answer);
         }
         return new OrderedResults(asked, byAsked);
     }
@@ -822,7 +835,16 @@ public sealed class InternetDataClient : IDisposable
                         answers[key] = answer;
                         if (boarded.TryGetValue(key, out var flight))
                         {
-                            Land(key, flight, answer.Result, answer.Error);
+                            // A capped answer lands as an answer, so whoever waits for it raises
+                            // with a copy of their own.
+                            if (answer.Error is CappedAnswerException<Result> capped)
+                            {
+                                Land(key, flight, capped.Result, null);
+                            }
+                            else
+                            {
+                                Land(key, flight, answer.Result, answer.Error);
+                            }
                         }
                     }
                 }).ConfigureAwait(false);
