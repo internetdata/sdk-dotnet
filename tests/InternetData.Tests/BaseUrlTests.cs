@@ -194,6 +194,8 @@ public class BaseUrlTests
     [InlineData("http://SECRET@origin.test/prefix", "http://origin.test/prefix/oauth/authorize?")]
     [InlineData("https://user:SE CRET@api.internetdata.io", "https://internetdata.io/oauth/authorize?")]
     [InlineData("https://origin.test/a%40b", "https://origin.test/a%40b/oauth/authorize?")]
+    [InlineData(@"https:\\user:SECRET@api.internetdata.io", "https://internetdata.io/oauth/authorize?")]
+    [InlineData(@"https:/\user:SECRET@origin.test\prefix", "https://origin.test/prefix/oauth/authorize?")]
     public void ALoginInTheBaseUrlStaysOutOfTheAuthorizationUrl(string baseUrl, string starts)
     {
         using var client = new InternetDataClient(new InternetDataClientOptions { BaseUrl = baseUrl });
@@ -201,6 +203,23 @@ public class BaseUrlTests
         var url = client.Oauth.AuthorizationUrl("id", "http://127.0.0.1/callback", client.Oauth.CreatePkce().Challenge);
 
         Assert.StartsWith(starts, url, StringComparison.Ordinal);
+    }
+
+    // A borrowed client resolves `//host` against its BaseAddress, and a login there stays out too.
+    [Theory]
+    [InlineData("//user:SECRET@origin.test")]
+    [InlineData(@"\\user:SECRET@origin.test")]
+    public void ALoginBeforeABorrowedClientsHostStaysOutOfTheAuthorizationUrl(string baseUrl)
+    {
+        var http = new HttpClient(new StubHandler(_ => new HttpResponseMessage()))
+        {
+            BaseAddress = new Uri("http://origin.test/"),
+        };
+        using var client = new InternetDataClient(http, new InternetDataClientOptions { BaseUrl = baseUrl });
+
+        var url = client.Oauth.AuthorizationUrl("id", "http://127.0.0.1/callback", client.Oauth.CreatePkce().Challenge);
+
+        Assert.StartsWith("//origin.test/oauth/authorize?", url, StringComparison.Ordinal);
     }
 
     // A relative one is the borrowed client's to resolve, but not with a fragment in it.

@@ -162,8 +162,8 @@ public sealed class InternetDataClient : IDisposable
     // The URL less any `user:password@` before its host.
     internal static string WithoutLogin(string url)
     {
-        var host = url.IndexOf("://", StringComparison.Ordinal) + 3;
-        if (host < 3)
+        var host = url.StartsWith("//", StringComparison.Ordinal) ? 2 : url.IndexOf("://", StringComparison.Ordinal) + 3;
+        if (host < 3 && !url.StartsWith("//", StringComparison.Ordinal))
         {
             return url;
         }
@@ -178,8 +178,6 @@ public sealed class InternetDataClient : IDisposable
     // text is a path to a borrowed client, or refused anyway.
     private static bool HoldsStrayAt(string url)
     {
-        // .NET skips this whitespace, and reads a backslash as a slash, `https:\\host` included.
-        url = url.TrimStart(' ', '\t', '\r', '\n').Replace('\\', '/');
         var slashes = url.IndexOf("//", StringComparison.Ordinal);
         if (slashes != 0 && !(slashes > 1 && url[slashes - 1] == ':' && Uri.CheckSchemeName(url[..(slashes - 1)])))
         {
@@ -215,10 +213,12 @@ public sealed class InternetDataClient : IDisposable
     private static string BaseUrlOf(string? configured, HttpClient? borrowed)
     {
         ArgumentNullException.ThrowIfNull(configured, nameof(InternetDataClientOptions.BaseUrl));
+        // .NET skips this whitespace and reads a backslash as a slash, `https:\\host` included, so both
+        // go first: a login is found, and left out of the authorization URL, in one spelling.
         // Every path is appended after a `/`, so a second trailing slash doubled into it, and
         // `//api/...` is another path, which prod answers with a 308. All of them are dropped here,
         // once, for the generated calls and OAuth alike.
-        var baseUrl = configured.TrimEnd('/');
+        var baseUrl = configured.TrimStart(' ', '\t', '\r', '\n').Replace('\\', '/').TrimEnd('/');
         var path = baseUrl + "/";
         if (HoldsStrayAt(path))
         {
