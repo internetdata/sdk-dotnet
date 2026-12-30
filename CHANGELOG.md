@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.10.1 - 2026-12-30
+
+### Fixes
+
+- Take the published spec of 2026-12-29: new words for a low ISP proxy confidence ([`41c33c9`](https://github.com/internetdata/sdk-dotnet/commit/41c33c9bf8c279aa80d6a47c617f83363f2de56b))
+- Refuse a BaseUrl with an @ anywhere past its host ([`5dd5e6b`](https://github.com/internetdata/sdk-dotnet/commit/5dd5e6b96726d07025288638ebd290abd2a93bec))
+- Middleware: write its options as JSON once callbacks are set ([`b232df7`](https://github.com/internetdata/sdk-dotnet/commit/b232df70f3fc0d042562c9026e85b7ce9da983b3))
+- Lookups: give each caller its own copy of a cached answer ([`e206f6b`](https://github.com/internetdata/sdk-dotnet/commit/e206f6bb6f8391e2cf922f21e43e74626c868c00))
+- Middleware: recognize more crawlers ([`8bd3fd7`](https://github.com/internetdata/sdk-dotnet/commit/8bd3fd74b93e58a19fbcad5628eaed7f7a012f0a))
+- Keep a BaseUrl's login out of the authorization URL however it is written ([`fdcc248`](https://github.com/internetdata/sdk-dotnet/commit/fdcc248324cd349263229b50ea3ead96d0980f41))
+
 ## 4.10.0 - 2026-12-29
 
 ### Fixes
