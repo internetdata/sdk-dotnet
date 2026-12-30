@@ -104,11 +104,52 @@ public class BaseUrlTests
         Assert.DoesNotContain("RET", error.Message, StringComparison.Ordinal);
     }
 
+    // No rule tells a path's own @ from the end of a password, so each is refused, and `%40` says it.
     [Theory]
     [InlineData("https://origin.test/a@b")]
     [InlineData("https://origin.test/v1/@edge")]
+    [InlineData("https://origin.test/@v1")]
     [InlineData("https://user:pass@origin.test/a@b")]
-    public void AnAtThatIsPlainlyThePathsOwnIsTaken(string baseUrl)
+    [InlineData("https://origin.test/prefix?to=SEC@RET")]
+    [InlineData("https://origin.test/prefix#SEC@RET")]
+    [InlineData("  https://origin.test/SEC@RET")]
+    [InlineData(@"https:\\origin.test\SEC@RET")]
+    [InlineData("https:////SEC@origin.test")]
+    public void AnAtPastTheHostIsRefused(string baseUrl) => AssertStrayAtRefused(baseUrl, borrowed: null);
+
+    // A borrowed client resolves these against its BaseAddress, `//` to a host of the URL's own.
+    [Theory]
+    [InlineData("/users/@me")]
+    [InlineData("SEC@RET")]
+    [InlineData("/prefix/https://SEC@RET")]
+    [InlineData("//alice:123/456@gateway")]
+    [InlineData(@"\\alice:123/456@gateway")]
+    public void AnAtPastTheHostOfABorrowedClientsOwnIsRefused(string baseUrl)
+        => AssertStrayAtRefused(baseUrl, new HttpClient(new StubHandler(_ => new HttpResponseMessage()))
+        {
+            BaseAddress = new Uri("http://origin.test/"),
+        });
+
+    private static void AssertStrayAtRefused(string baseUrl, HttpClient? borrowed)
+    {
+        var options = new InternetDataClientOptions { BaseUrl = baseUrl };
+
+        var error = Assert.Throws<ArgumentException>(() => borrowed is null
+            ? new InternetDataClient(options)
+            : new InternetDataClient(borrowed, options));
+
+        Assert.Equal("BaseUrl", error.ParamName);
+        Assert.Contains("%40", error.Message, StringComparison.Ordinal);
+        foreach (var part in new[] { "SEC", "RET", "origin", "alice", "gateway" })
+        {
+            Assert.DoesNotContain(part, error.Message, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("https://user:p%40ss@origin.test/")]
+    [InlineData("https://origin.test/a%40b")]
+    public void AnAtInTheLoginOrWrittenAsAnEscapeIsTaken(string baseUrl)
     {
         using var client = new InternetDataClient(new InternetDataClientOptions { BaseUrl = baseUrl });
     }
@@ -152,7 +193,7 @@ public class BaseUrlTests
     [InlineData("http://user:SECRET@127.0.0.1:8080", "http://127.0.0.1:8080/oauth/authorize?")]
     [InlineData("http://SECRET@origin.test/prefix", "http://origin.test/prefix/oauth/authorize?")]
     [InlineData("https://user:SE CRET@api.internetdata.io", "https://internetdata.io/oauth/authorize?")]
-    [InlineData("https://origin.test/a@b", "https://origin.test/a@b/oauth/authorize?")]
+    [InlineData("https://origin.test/a%40b", "https://origin.test/a%40b/oauth/authorize?")]
     public void ALoginInTheBaseUrlStaysOutOfTheAuthorizationUrl(string baseUrl, string starts)
     {
         using var client = new InternetDataClient(new InternetDataClientOptions { BaseUrl = baseUrl });

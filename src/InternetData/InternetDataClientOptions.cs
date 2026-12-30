@@ -18,10 +18,10 @@ public sealed class InternetDataClientOptions
     /// This is the only place the base URL is read. A borrowed <see cref="HttpClient"/>'s
     /// <see cref="HttpClient.BaseAddress"/> is ignored, because the request path is built here.
     /// One that is no <c>http</c> or <c>https</c> URL with a host, or that holds a query or a
-    /// fragment, is an <see cref="ArgumentException"/> from the constructor, and so is an <c>@</c>
-    /// past the host that may be the end of a password: percent-encode a <c>/</c>, <c>?</c> or
-    /// <c>#</c> in a password, and an <c>@</c> in a path. Serializing these options to JSON leaves a
-    /// <c>user:password@</c> out of it.
+    /// fragment, is an <see cref="ArgumentException"/> from the constructor, and so is any <c>@</c>
+    /// past the host, which may be the end of a password: write a literal <c>@</c> as <c>%40</c>,
+    /// and percent-encode a <c>/</c>, <c>?</c> or <c>#</c> in a password. Serializing these options
+    /// to JSON leaves a <c>user:password@</c> out of it.
     /// </remarks>
     [JsonConverter(typeof(UnwrittenLoginConverter))]
     public string BaseUrl { get; set; } = InternetDataClient.DefaultBaseUrl;

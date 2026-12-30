@@ -45,7 +45,8 @@ public class OptionsJsonTests
     [InlineData(@"https:\\alice:123/5ec2e7@api.internetdata.io", null)]
     // One with no login is written as it is.
     [InlineData("https://proxy.example.test/v1", "https://proxy.example.test/v1")]
-    [InlineData("https://proxy.example.test/a@b", "https://proxy.example.test/a@b")]
+    [InlineData("https://proxy.example.test/a%40b", "https://proxy.example.test/a%40b")]
+    [InlineData("https://proxy.example.test/a@b", null)]
     public void ALoginInTheBaseUrlIsLeftOut(string baseUrl, string? written)
     {
         foreach (var json in new[]

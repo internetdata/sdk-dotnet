@@ -173,28 +173,20 @@ public sealed class InternetDataClient : IDisposable
     }
 
     // A raw /, ? or # in a password ends the host early, so `alice:123/456@api.example.com` is the
-    // host `alice`, port 123, and the key would go there. So an @ past the host is taken only where
-    // it can hardly have ended a password: after a host with a dot and no port (`user:123` reads as
-    // a host with one), and followed by nothing that looks like a host. Asked of a URL with `://`.
-    internal static bool HoldsStrayAt(string url)
+    // host `alice`, port 123, and the key would go there. No rule tells that from a path holding an
+    // @, so every @ past the host is refused. Only `scheme://` or `//` opens a host here: any other
+    // text is a path to a borrowed client, or refused anyway.
+    private static bool HoldsStrayAt(string url)
     {
-        var host = url.IndexOf("://", StringComparison.Ordinal) + 3;
-        var end = url.IndexOfAny(['/', '\\', '?', '#'], host);
-        if (end < 0 || url.IndexOf('@', end) < 0)
+        // .NET skips this whitespace, and reads a backslash as a slash, `https:\\host` included.
+        url = url.TrimStart(' ', '\t', '\r', '\n').Replace('\\', '/');
+        var slashes = url.IndexOf("//", StringComparison.Ordinal);
+        if (slashes != 0 && !(slashes > 1 && url[slashes - 1] == ':' && Uri.CheckSchemeName(url[..(slashes - 1)])))
         {
-            return false;
+            return url.Contains('@');
         }
-        var authority = url.AsSpan(host, end - host);
-        authority = authority[(authority.LastIndexOf('@') + 1)..];
-        if (!authority.Contains('.') || authority.Contains(':'))
-        {
-            return true;
-        }
-        return url[end..].Split('@').Skip(1).Any(after =>
-        {
-            var stop = after.IndexOfAny(['/', '\\', '?', '#']);
-            return (stop < 0 ? after : after[..stop]).IndexOfAny(['.', ':']) >= 0;
-        });
+        var end = url.IndexOfAny(['/', '?', '#'], slashes + 2);
+        return end >= 0 && url.IndexOf('@', end) >= 0;
     }
 
     // The spellings the API reads as an address: four decimal octets with no leading zero, or IPv6
@@ -228,19 +220,17 @@ public sealed class InternetDataClient : IDisposable
         // once, for the generated calls and OAuth alike.
         var baseUrl = configured.TrimEnd('/');
         var path = baseUrl + "/";
+        if (HoldsStrayAt(path))
+        {
+            throw new ArgumentException(
+                "BaseUrl holds an @ past its host: write a literal @ as %40, and percent-encode a /, ? or # in a password",
+                nameof(InternetDataClientOptions.BaseUrl));
+        }
         // Appended to a query or a fragment, a path becomes part of it, and no call reaches the API.
         if (baseUrl.IndexOfAny(['?', '#']) >= 0)
         {
             throw new ArgumentException(
                 "BaseUrl holds a query or a fragment", nameof(InternetDataClientOptions.BaseUrl));
-        }
-        // .NET reads a backslash as a slash, `https:\\host` included, so the check does too.
-        var slashed = path.Replace('\\', '/');
-        if (slashed.Contains("://", StringComparison.Ordinal) && HoldsStrayAt(slashed))
-        {
-            throw new ArgumentException(
-                "BaseUrl holds an @ past its host: percent-encode a /, ? or # in a password, and an @ in a path",
-                nameof(InternetDataClientOptions.BaseUrl));
         }
         if (borrowed?.BaseAddress is not null && !path.Contains("://", StringComparison.Ordinal)
             && (path.StartsWith('/') || !Uri.TryCreate(path, UriKind.Absolute, out _)))
