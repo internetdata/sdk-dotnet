@@ -23,9 +23,9 @@ namespace InternetData.Middleware;
 /// <see cref="Result.IsRelay"/> first, in your own code, before acting on either.</para>
 /// <para>A value may be a scalar (equality, strings without regard to case), a collection meaning
 /// any-of, a <see cref="Bound"/> comparing a number, or a nested condition. A member set to
-/// <c>false</c> or <c>null</c> is ignored entirely - a condition states the positive signals you
-/// act on, so there is no way to write "block when this is false", which would otherwise read as
-/// blocking everybody.</para>
+/// <c>false</c> or <c>null</c> is ignored entirely, and so is one among an any-of list's
+/// alternatives - a condition states the positive signals you act on, so there is no way to write
+/// "block when this is false", which would otherwise read as blocking everybody.</para>
 /// </remarks>
 public sealed class Condition : Dictionary<string, object?>
 {
@@ -73,7 +73,10 @@ public sealed class Condition : Dictionary<string, object?>
         return missing;
     }
 
-    /// <summary>Refuses a condition that constrains nothing, or writes a bound as a plain map.</summary>
+    /// <summary>
+    /// Refuses an empty list of conditions, a condition that constrains nothing, and a bound written
+    /// as a plain map.
+    /// </summary>
     /// <remarks>
     /// <para>Ignoring <c>false</c> means <c>["is_vpn"] = false</c> and an empty condition have no
     /// terms left to satisfy, so they would match every answer and block all traffic. Nobody writes
@@ -82,12 +85,20 @@ public sealed class Condition : Dictionary<string, object?>
     /// <para>A map such as <c>{ "gte": 5 }</c> under a member reads as a nested condition on a
     /// member named <c>gte</c>, which no answer holds, so it never matched: write it as
     /// <c>Bound.Gte(5)</c>. The refusal names the member's path.</para>
+    /// <para>An empty list can never match a visitor, so it is refused: pass null to let everyone
+    /// through.</para>
     /// </remarks>
     public static void Validate(IReadOnlyList<Condition>? conditions)
     {
         if (conditions is null)
         {
             return;
+        }
+        if (conditions.Count == 0)
+        {
+            throw new ArgumentException(
+                "internetdata: block condition is an empty list, which constrains nothing and could "
+                + "never match; leave it unset to let everyone through");
         }
         foreach (Condition one in conditions)
         {
@@ -226,7 +237,10 @@ public sealed class Condition : Dictionary<string, object?>
             case IDictionary nested:
                 return MatchesObject(nested, got);
             case IEnumerable anyOf:
-                return anyOf.Cast<object?>().Any(entry => MatchesValue(entry, got));
+                // An alternative naming nothing is skipped, as a member naming nothing is.
+                return anyOf.Cast<object?>()
+                    .Where(entry => ConstraintCount(entry) > 0)
+                    .Any(entry => MatchesValue(entry, got));
             default:
                 if (want is not null && Bound.TryAsDouble(want, out double wanted))
                 {
