@@ -2,6 +2,19 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 2.1.1 are described by their release commits.
 
+## 4.11.0 - 2027-01-02
+
+### Features
+
+- Downloads: check each file against its SHA-256 before it replaces yours ([`c624eda`](https://github.com/internetdata/sdk-dotnet/commit/c624eda011498666613213fb6c12ea73744e8560))
+- Lookups: read how the registry lists an abuse contact, as Abuse.Kind ([`928d339`](https://github.com/internetdata/sdk-dotnet/commit/928d339f70fbd89830cb026c7b8d7dee20cb7d64))
+- Warn once when an API key is given but empty ([`683a9e0`](https://github.com/internetdata/sdk-dotnet/commit/683a9e09199fe2c96a5b1d31106bdc23d7d3fcc7))
+
+### Fixes
+
+- Middleware: skip empty any-of alternatives and refuse an empty condition list ([`7b83597`](https://github.com/internetdata/sdk-dotnet/commit/7b83597d570f4af230b95caab2e9d24b52eaf65c))
+- Middleware: recognize more crawlers ([`eea123c`](https://github.com/internetdata/sdk-dotnet/commit/eea123ced0b9012b6a74c34e48193d393d91dcc9))
+
 ## 4.10.1 - 2026-12-30
 
 ### Fixes
