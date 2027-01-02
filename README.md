@@ -22,13 +22,20 @@ Targets .NET 8 and newer.
 ```csharp
 using InternetData;
 
-using var client = new InternetDataClient(Environment.GetEnvironmentVariable("INTERNETDATA_API_KEY")!);
+var apiKey = Environment.GetEnvironmentVariable("INTERNETDATA_API_KEY");
+if (string.IsNullOrWhiteSpace(apiKey))
+{
+    throw new InvalidOperationException("set INTERNETDATA_API_KEY to your API key");
+}
+using var client = new InternetDataClient(apiKey);
 
 var result = await client.LookupAsync("8.8.8.8");
 Console.WriteLine(result.IsAnycast);          // True
 Console.WriteLine(result.Location.Country);   // US
 Console.WriteLine(result.Asn.Name);           // Google LLC
 ```
+
+A key that is given but null or blank is not sent: the client warns once on `Console.Error` as it is built, and the answers hold the basic fields alone.
 
 ### A paid plan's fields
 
@@ -55,7 +62,7 @@ Console.WriteLine(result.Place?.Latitude);    // a double, or null for a place t
 
 ### When the quota is spent
 
-The API answers a spent quota with a `429`, raised as an `InternetDataException` whose `Kind` is `QuotaExceeded`. It carries no `Retry-After`, since the quota lasts until it resets, so it is never retried. A paid key whose organization's overage cap is reached gets the same refusal. An address using no key has its own quota too, refused the same way.
+The API answers a spent quota with a `429`, raised as an `InternetDataException` whose `Kind` is `QuotaExceeded`. It carries no `Retry-After`, since the quota lasts until it resets, so it is never retried. A paid key whose organization's overage cap is reached gets the same refusal.
 
 ```csharp
 try
@@ -158,7 +165,12 @@ var results = await client.LookupBatchAsync(manyIps, new BatchOptions
 Answers are cached by default, so repeat lookups of the same address are free:
 
 ```csharp
-using var client = new InternetDataClient(Environment.GetEnvironmentVariable("INTERNETDATA_API_KEY")!);
+var apiKey = Environment.GetEnvironmentVariable("INTERNETDATA_API_KEY");
+if (string.IsNullOrWhiteSpace(apiKey))
+{
+    throw new InvalidOperationException("set INTERNETDATA_API_KEY to your API key");
+}
+using var client = new InternetDataClient(apiKey);
 
 var result = await client.LookupAsync("8.8.8.8");
 Console.WriteLine(result.Asn.Name);    // Google LLC, API request
@@ -233,7 +245,7 @@ var formats = family.Versions[^1].Formats;    // [Csvgz, Mmdb]
 var written = await client.Database.DownloadAsync(id, DatabaseFormat.Csvgz, $"{id}.csv.gz");
 ```
 
-The bytes land in a neighboring `.part` file that is renamed on completion, so a transfer that dies half way leaves nothing that reads as a whole database. It throws an `InternetDataException` of kind `Network`, and a local failure such as a full disk stays an `IOException`.
+The library checks the file for you: it takes the SHA-256 of what arrives and compares it with the one the API sends for that file. The bytes land in a `.part` file of their own beside the path, which replaces the file at the path only once they match. A transfer that dies half way, or a file that doesn't match, throws an `InternetDataException` of kind `Network` and leaves the old file as it was. A local failure such as a full disk stays an `IOException`.
 
 For a small database, take the bytes directly:
 
@@ -241,7 +253,7 @@ For a small database, take the bytes directly:
 var bytes = await client.Database.DownloadBytesAsync("bogon_asn_v1", DatabaseFormat.Csvgz);
 ```
 
-This holds the whole file in memory, and the catalog spans seven orders of magnitude, so check `MetadataAsync` first for anything you have not measured.
+The bytes are checked the same way before they are returned. This holds the whole file in memory, and the catalog spans seven orders of magnitude, so check `MetadataAsync` first for anything you have not measured.
 
 #### Handing the transfer to something else
 
@@ -251,7 +263,7 @@ The API answers a download with a `302` to a time-limited URL that carries its o
 var url = await client.Database.DownloadUrlAsync(id, DatabaseFormat.Mmdb);
 ```
 
-The library follows nothing: you get the link, not the file. The link only has to be valid when a transfer starts, so one already running isn't cut off when it lapses.
+The library follows nothing: you get the link, not the file, so checking what you fetch from it is yours. The link only has to be valid when a transfer starts, so one already running isn't cut off when it lapses.
 
 Because a `302` is the answer, an `HttpClient` you supply yourself must not follow redirects, or it would fetch the whole database in place of the link. A client that does follow them is refused with a clear error rather than quietly downloading gigabytes.
 
@@ -275,7 +287,9 @@ Console.WriteLine($"{metadata.Updated} {metadata.Entries} rows, {metadata.Size["
 Console.WriteLine(metadata.UpdateFreq);          // "daily"
 ```
 
-#### Verifying what arrived
+#### Checksums of the live build
+
+`ChecksumsAsync` gives the digests of the build your license gets now, for a file you fetch from a link yourself. A download the library makes is already checked.
 
 ```csharp
 var sums = await client.Database.ChecksumsAsync(id, DatabaseFormat.Csvgz);
@@ -310,7 +324,7 @@ catch (InternetDataException e)
 
 `Kind` is one of `BadRequest`, `Unauthorized`, `Forbidden`, `RateLimited`, `QuotaExceeded`, `ServerError` or `Network`. `Message` is the API's own reason, so a license refusal reads `NOT_LICENSED` rather than `403`.
 
-Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not the same thing. A rate limit carries `Retry-After` and retrying later works, so the library retries it for you; `QuotaExceeded` is a `429` without it: the organization's quota is spent (or a paid key's overage cap is reached), or with no key the address's own, and it lasts until the quota resets, so the library never retries it (above).
+Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not the same thing. A rate limit carries `Retry-After` and retrying later works, so the library retries it for you; `QuotaExceeded` is a `429` without it: the organization's quota is spent (or a paid key's overage cap is reached), and it lasts until the quota resets, so the library never retries it (above).
 
 Each attempt is abandoned after 30 seconds by default (`RequestTimeout` on the options), which fails as a retryable `Network` error. One call can set its own, longer or shorter:
 
