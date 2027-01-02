@@ -206,6 +206,11 @@ namespace InternetData
         /// <br/>object storage, so follow the redirect.
         /// <br/>
         /// <br/>The bytes come straight from object storage rather than through this API.
+        /// <br/>
+        /// <br/>The `302` carries the SHA-256 of the exact file it links to in
+        /// <br/>`X-InternetData-SHA256`, as 64 lowercase hex characters, so you can check
+        /// <br/>your copy before it replaces a working one. If we can't read the digest,
+        /// <br/>the header is left out and the download still works.
         /// </remarks>
         /// <param name="id">Database identifier (e.g. `vpn_ip_v1`, `resproxy_provider_v1`).</param>
         /// <param name="format">Database file format.</param>
@@ -227,6 +232,11 @@ namespace InternetData
         /// <br/>object storage, so follow the redirect.
         /// <br/>
         /// <br/>The bytes come straight from object storage rather than through this API.
+        /// <br/>
+        /// <br/>The `302` carries the SHA-256 of the exact file it links to in
+        /// <br/>`X-InternetData-SHA256`, as 64 lowercase hex characters, so you can check
+        /// <br/>your copy before it replaces a working one. If we can't read the digest,
+        /// <br/>the header is left out and the download still works.
         /// </remarks>
         /// <param name="id">Database identifier (e.g. `vpn_ip_v1`, `resproxy_provider_v1`).</param>
         /// <param name="format">Database file format.</param>
@@ -530,7 +540,9 @@ namespace InternetData
         /// Checksums
         /// </summary>
         /// <remarks>
-        /// Checksums for one published file, so a download can be verified after it lands.
+        /// Checksums for one published file, always the build your license gets now.
+        /// <br/>To check a file you downloaded, use the digest its own `302` carries,
+        /// <br/>since a new build can go live between the two calls.
         /// </remarks>
         /// <param name="id">Database identifier (e.g. `vpn_ip_v1`, `resproxy_provider_v1`).</param>
         /// <param name="format">Database file format.</param>
@@ -546,7 +558,9 @@ namespace InternetData
         /// Checksums
         /// </summary>
         /// <remarks>
-        /// Checksums for one published file, so a download can be verified after it lands.
+        /// Checksums for one published file, always the build your license gets now.
+        /// <br/>To check a file you downloaded, use the digest its own `302` carries,
+        /// <br/>since a new build can go live between the two calls.
         /// </remarks>
         /// <param name="id">Database identifier (e.g. `vpn_ip_v1`, `resproxy_provider_v1`).</param>
         /// <param name="format">Database file format.</param>
@@ -927,6 +941,16 @@ namespace InternetData
                             throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -1047,6 +1071,16 @@ namespace InternetData
                             throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -1165,6 +1199,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1297,6 +1341,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1457,7 +1511,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRefusal>("The credential lacks the scope (`FORBIDDEN`), or the request exceeds the calling key\n(`EXCEEDS_KEY`). `errors` lists what exceeds it: `allowed_scopes:<scope>`,\n`allowed_cidrs:OUTSIDE_KEY` or `expires:AFTER_KEY`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRefusal>("The credential lacks the scope (`FORBIDDEN`), or the request exceeds the calling key\n(`EXCEEDS_KEY`). `errors` lists what exceeds it: `allowed_scopes:<scope>`,\n`allowed_cidrs:OUTSIDE_KEY` or `expires:AFTER_KEY`.\nFor a sign-in, `SCOPES_EXCEED_PERMISSIONS` means the request asks for a scope the\nperson may not give out. `ORG_BANNED` means the organization is suspended.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 409)
@@ -1478,6 +1532,26 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRefusal>("Another key of the organization is being created. `retry_after` is when to repeat the\nrequest. `rc`: `TOO_SOON`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The service that holds the keys did not complete the change.\n`rc`: `APIKEY_ERROR`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1594,7 +1668,27 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the key\nhas a scope the caller may not give out (`SCOPES_EXCEED_PERMISSIONS`),\nthe organization is suspended (`ORG_BANNED`), or the credential was\nsent over plain HTTP (`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `SCOPES_EXCEED_PERMISSIONS`, `ORG_BANNED`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The service that holds the keys did not complete the change.\n`rc`: `APIKEY_ERROR`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1711,7 +1805,27 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\norganization is suspended (`ORG_BANNED`), or the credential was sent\nover plain HTTP (`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `ORG_BANNED`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The service that holds the keys did not complete the change.\n`rc`: `APIKEY_ERROR`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1835,7 +1949,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the key\nhas a scope the caller may not give out (`SCOPES_EXCEED_PERMISSIONS`),\nthe organization is suspended (`ORG_BANNED`), or the credential was\nsent over plain HTTP (`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `SCOPES_EXCEED_PERMISSIONS`, `ORG_BANNED`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -1846,6 +1960,26 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("No such key in this organization.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The service that holds the keys did not complete the change.\n`rc`: `APIKEY_ERROR`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1971,7 +2105,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\norganization is suspended (`ORG_BANNED`), or the credential was sent\nover plain HTTP (`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `ORG_BANNED`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -1982,6 +2116,26 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("No such key in this organization.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The service that holds the keys did not complete the change.\n`rc`: `APIKEY_ERROR`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2119,7 +2273,7 @@ namespace InternetData
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the key\nhas a scope the caller may not give out (`SCOPES_EXCEED_PERMISSIONS`),\nthe organization is suspended (`ORG_BANNED`), or the credential was\nsent over plain HTTP (`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `SCOPES_EXCEED_PERMISSIONS`, `ORG_BANNED`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -2130,6 +2284,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("No such key in this organization, or its secret was never stored\nrecoverably (`NOT_RETRIEVABLE`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2248,6 +2412,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2419,6 +2593,16 @@ namespace InternetData
                             throw new WireException<DeliveryRefusal>("The destination\'s present state does not allow it. `rc`: `LIMIT_REACHED` (the\norganization holds the most it may of this kind), `NOT_VERIFIED` (no passing test,\nor no databases selected), `WRONG_STATE`, `WRONG_KIND` (the operation is for\nwebhooks only, or for storage only), `NOT_CONFIGURED` (the webhook has no URL) or\n`PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -2549,6 +2733,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("No such destination in this organization. `rc`: `NOT_FOUND`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2708,6 +2902,16 @@ namespace InternetData
                             throw new WireException<AccountRc>("No such destination in this organization. `rc`: `NOT_FOUND`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -2840,6 +3044,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("No such destination in this organization. `rc`: `NOT_FOUND`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2998,6 +3212,16 @@ namespace InternetData
                             throw new WireException<DeliveryRefusal>("The hourly number of tests is used up, or a full delivery was requested within the\nlast hour. `retry_after` is when the next one is accepted. `rc`: `TOO_SOON`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -3152,6 +3376,16 @@ namespace InternetData
                             throw new WireException<DeliveryRefusal>("The destination\'s present state does not allow it. `rc`: `LIMIT_REACHED` (the\norganization holds the most it may of this kind), `NOT_VERIFIED` (no passing test,\nor no databases selected), `WRONG_STATE`, `WRONG_KIND` (the operation is for\nwebhooks only, or for storage only), `NOT_CONFIGURED` (the webhook has no URL) or\n`PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -3294,6 +3528,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<DeliveryRefusal>("The destination\'s present state does not allow it. `rc`: `LIMIT_REACHED` (the\norganization holds the most it may of this kind), `NOT_VERIFIED` (no passing test,\nor no databases selected), `WRONG_STATE`, `WRONG_KIND` (the operation is for\nwebhooks only, or for storage only), `NOT_CONFIGURED` (the webhook has no URL) or\n`PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -3440,6 +3684,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<DeliveryRefusal>("The destination\'s present state does not allow it. `rc`: `LIMIT_REACHED` (the\norganization holds the most it may of this kind), `NOT_VERIFIED` (no passing test,\nor no databases selected), `WRONG_STATE`, `WRONG_KIND` (the operation is for\nwebhooks only, or for storage only), `NOT_CONFIGURED` (the webhook has no URL) or\n`PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -3611,6 +3865,16 @@ namespace InternetData
                             throw new WireException<DeliveryRefusal>("The hourly number of tests is used up, or a full delivery was requested within the\nlast hour. `retry_after` is when the next one is accepted. `rc`: `TOO_SOON`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -3760,6 +4024,16 @@ namespace InternetData
                             throw new WireException<AccountRc>("No such destination in this organization. `rc`: `NOT_FOUND`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -3890,6 +4164,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -4059,6 +4343,16 @@ namespace InternetData
                             throw new WireException<DeliveryRefusal>("The destination\'s present state does not allow it. `rc`: `LIMIT_REACHED` (the\norganization holds the most it may of this kind), `NOT_VERIFIED` (no passing test,\nor no databases selected), `WRONG_STATE`, `WRONG_KIND` (the operation is for\nwebhooks only, or for storage only), `NOT_CONFIGURED` (the webhook has no URL) or\n`PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -4210,6 +4504,16 @@ namespace InternetData
                             throw new WireException<DeliveryRefusal>("The destination\'s present state does not allow it. `rc`: `LIMIT_REACHED` (the\norganization holds the most it may of this kind), `NOT_VERIFIED` (no passing test,\nor no databases selected), `WRONG_STATE`, `WRONG_KIND` (the operation is for\nwebhooks only, or for storage only), `NOT_CONFIGURED` (the webhook has no URL) or\n`PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -4351,6 +4655,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<DeliveryRefusal>("The destination\'s present state does not allow it. `rc`: `LIMIT_REACHED` (the\norganization holds the most it may of this kind), `NOT_VERIFIED` (no passing test,\nor no databases selected), `WRONG_STATE`, `WRONG_KIND` (the operation is for\nwebhooks only, or for storage only), `NOT_CONFIGURED` (the webhook has no URL) or\n`PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -4497,6 +4811,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<DeliveryRefusal>("The destination\'s present state does not allow it. `rc`: `LIMIT_REACHED` (the\norganization holds the most it may of this kind), `NOT_VERIFIED` (no passing test,\nor no databases selected), `WRONG_STATE`, `WRONG_KIND` (the operation is for\nwebhooks only, or for storage only), `NOT_CONFIGURED` (the webhook has no URL) or\n`PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -4663,6 +4987,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<UsageRefusal>("The organization has made too many distinct usage queries in the last minute.\n`retry_after` is when the next one is accepted. `rc`: `TOO_SOON`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -4843,6 +5177,16 @@ namespace InternetData
                             throw new WireException<UsageRefusal>("The organization has made too many distinct usage queries in the last minute.\n`retry_after` is when the next one is accepted. `rc`: `TOO_SOON`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -4961,6 +5305,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -5106,6 +5460,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<UsageRefusal>("The organization has the maximum number of alerts (`LIMIT_REACHED`), or an alert with\nthis threshold (`DUPLICATE_THRESHOLD`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -5267,6 +5631,16 @@ namespace InternetData
                             throw new WireException<UsageRefusal>("The organization has the maximum number of alerts (`LIMIT_REACHED`), or an alert with\nthis threshold (`DUPLICATE_THRESHOLD`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -5397,6 +5771,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("No such alert in this organization. `rc`: `NOT_FOUND`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -5533,6 +5917,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The request failed on our side. `rc`: `ERROR`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -5761,6 +6155,16 @@ namespace InternetData
                             throw new WireException<OauthError>("`invalid_client`: the `client_id` is not registered.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<OauthError>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<OauthError>("`server_error`: the request failed on our side.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -5902,6 +6306,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<OauthError>("`invalid_redirect_uri` names the redirect URI refused and why, and\n`invalid_client_metadata` anything else, such as a client that\ndoes not use the authorization code flow. `slow_down` means this\naddress registered too many clients in the last minute.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<OauthError>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<OauthError>("`server_error`: the request failed on our side.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -6242,6 +6656,16 @@ namespace InternetData
                             throw new WireException<OauthError>("`invalid_client`: the `client_id` is not registered.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<OauthError>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<OauthError>("`server_error`: the request failed on our side.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -6346,6 +6770,16 @@ namespace InternetData
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<OauthError>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<OauthError>("`server_error`: the request failed on our side.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -7551,11 +7985,12 @@ namespace InternetData
         public Standing Standing { get; set; } = default!;
 
         /// <summary>
-        /// An Open database: free under CC BY-SA 4.0 (credit InternetData,
-        /// <br/>https://internetdata.io, and share what you build from it under
-        /// <br/>the same license). Every organization holds a `standard` license
-        /// <br/>to it from the start, which `standing` and `license_type` report
-        /// <br/>like any other.
+        /// An Open database: free under CC BY-SA 4.0. If you share the data
+        /// <br/>itself, name InternetData (https://internetdata.io) and the license
+        /// <br/>(https://creativecommons.org/licenses/by-sa/4.0/), with a link to
+        /// <br/>each. A changed copy that you publish keeps that license. Every
+        /// <br/>organization holds a `standard` license to it from the start, which
+        /// <br/>`standing` and `license_type` report like any other.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("open")]
@@ -10690,7 +11125,7 @@ namespace InternetData
         public bool? IsWeb { get; set; } = default!;
 
         /// <summary>
-        /// In DNS Resolver IP: an open DNS resolver answered here. On a paid plan.
+        /// In DNS Resolver IP: a DNS server answered here, which may be a name server that answers for its own domains alone. One that looks up names for anybody has both `recursion_available` and `answer_correct` true in `dns_resolver`. On a paid plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_dns_resolver")]
         public bool? IsDnsResolver { get; set; } = default!;
@@ -10708,7 +11143,7 @@ namespace InternetData
         public bool? IsPlace { get; set; } = default!;
 
         /// <summary>
-        /// VPN IP's row, `{}` when `is_vpn` is false. On a paid plan.
+        /// VPN IP's row, `{}` when `is_vpn` is false. On a paid plan; its `confidence` on the max tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("vpn")]
         public ClassDetail? Vpn { get; set; } = default!;
@@ -11962,52 +12397,62 @@ namespace InternetData
     {
 
         /// <summary>
-        /// Where to report abuse from the address. On a paid plan.
+        /// Where to report abuse from the address. On the max tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("email")]
         public string Email { get; set; } = default!;
 
         /// <summary>
-        /// The contact. On a paid plan.
+        /// The contact. On the max tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string? Name { get; set; } = default!;
 
         /// <summary>
-        /// Its phone number. On a paid plan.
+        /// Its phone number. On the max tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("phone")]
         public string? Phone { get; set; } = default!;
 
         /// <summary>
-        /// Its postal address. On a paid plan.
+        /// Its postal address. On the max tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("address")]
         public string? Address { get; set; } = default!;
 
         /// <summary>
-        /// ISO 3166 country code. On a paid plan.
+        /// ISO 3166 country code. On the max tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("country")]
         public string? Country { get; set; } = default!;
 
         /// <summary>
-        /// The registry block it was derived from. On a paid plan.
+        /// The registry block it was derived from. On the max tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("network")]
         public string? Network { get; set; } = default!;
 
         /// <summary>
-        /// ARIN reports the contact answered its yearly validation. On a paid plan.
+        /// ARIN reports the contact answered its yearly validation. On the max tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("validated")]
         public bool? Validated { get; set; } = default!;
 
         /// <summary>
-        /// Since when it has not. On a paid plan.
+        /// Since when it has not. On the max tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("unvalidated_since")]
         public string? UnvalidatedSince { get; set; } = default!;
+
+        /// <summary>
+        /// How the registry lists this contact. `role` is a shared account, `person` a contact listed as an individual
+        /// <br/>and `irt` an incident response team. LACNIC also lists company desks as `person`. With `registry`, the
+        /// <br/>mailbox belongs to a registry handling reports for another network. An empty string means the record gives
+        /// <br/>no kind. On the max tier.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public string? Kind { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

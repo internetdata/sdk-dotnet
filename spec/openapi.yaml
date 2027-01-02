@@ -13,7 +13,7 @@ info:
     email: support@internetdata.io
     url: https://internetdata.io
   termsOfService: https://internetdata.io/terms
-  version: 2026.12.29.6
+  version: 2027.01.01.2
 servers:
   - url: https://internetdata.io
 tags:
@@ -109,6 +109,11 @@ paths:
         object storage, so follow the redirect.
 
         The bytes come straight from object storage rather than through this API.
+
+        The `302` carries the SHA-256 of the exact file it links to in
+        `X-InternetData-SHA256`, as 64 lowercase hex characters, so you can check
+        your copy before it replaces a working one. If we can't read the digest,
+        the header is left out and the download still works.
       security:
         - ApiKeyQueryAuth: []
         - ApiKeyHeaderAuth: []
@@ -124,6 +129,15 @@ paths:
             Location:
               schema:
                 type: string
+            X-InternetData-SHA256:
+              description: |
+                The SHA-256 digest of the exact file `Location` links to, as 64
+                lowercase hex characters. Hold the bytes you receive against it
+                before they replace a working file. Left out when the digest
+                can't be read, and the download still works.
+              schema:
+                type: string
+                pattern: ^[0-9a-f]{64}$
         '400':
           description: |
             The database is not built in the requested format (`INVALID_FORMAT`),
@@ -189,7 +203,9 @@ paths:
       operationId: databaseChecksumV2
       summary: Checksums
       description: |
-        Checksums for one published file, so a download can be verified after it lands.
+        Checksums for one published file, always the build your license gets now.
+        To check a file you downloaded, use the digest its own `302` carries,
+        since a new build can go live between the two calls.
       security:
         - ApiKeyQueryAuth: []
         - ApiKeyHeaderAuth: []
@@ -323,6 +339,8 @@ paths:
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
           $ref: '#/components/responses/AccountForbidden'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/org:
     get:
       operationId: accountOrg
@@ -349,6 +367,8 @@ paths:
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
           $ref: '#/components/responses/AccountForbidden'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/org/members:
     get:
       operationId: accountOrgMembers
@@ -375,6 +395,8 @@ paths:
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
           $ref: '#/components/responses/AccountForbidden'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/apikeys:
     get:
       operationId: accountListApikeys
@@ -407,6 +429,8 @@ paths:
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
           $ref: '#/components/responses/AccountForbidden'
+        '500':
+          $ref: '#/components/responses/AccountFault'
     post:
       operationId: accountCreateApikey
       tags:
@@ -456,6 +480,10 @@ paths:
           $ref: '#/components/responses/AccountKeyLimit'
         '429':
           $ref: '#/components/responses/AccountKeyBusy'
+        '500':
+          $ref: '#/components/responses/AccountFault'
+        '502':
+          $ref: '#/components/responses/AccountKeyFault'
   /api/v1/iam/apikeys/self/rotate:
     post:
       operationId: accountRotateSelf
@@ -479,7 +507,11 @@ paths:
         '401':
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
-          $ref: '#/components/responses/AccountForbidden'
+          $ref: '#/components/responses/AccountKeyForbidden'
+        '500':
+          $ref: '#/components/responses/AccountFault'
+        '502':
+          $ref: '#/components/responses/AccountKeyFault'
   /api/v1/iam/apikeys/self/revoke:
     post:
       operationId: accountRevokeSelf
@@ -503,7 +535,11 @@ paths:
         '401':
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
-          $ref: '#/components/responses/AccountForbidden'
+          $ref: '#/components/responses/AccountKeyRevokeForbidden'
+        '500':
+          $ref: '#/components/responses/AccountFault'
+        '502':
+          $ref: '#/components/responses/AccountKeyFault'
   /api/v1/iam/apikeys/{id}/rotate:
     post:
       operationId: accountRotateApikey
@@ -529,9 +565,13 @@ paths:
         '401':
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
-          $ref: '#/components/responses/AccountForbidden'
+          $ref: '#/components/responses/AccountKeyForbidden'
         '404':
           $ref: '#/components/responses/AccountNotFound'
+        '500':
+          $ref: '#/components/responses/AccountFault'
+        '502':
+          $ref: '#/components/responses/AccountKeyFault'
   /api/v1/iam/apikeys/{id}/revoke:
     post:
       operationId: accountRevokeApikey
@@ -558,9 +598,13 @@ paths:
         '401':
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
-          $ref: '#/components/responses/AccountForbidden'
+          $ref: '#/components/responses/AccountKeyRevokeForbidden'
         '404':
           $ref: '#/components/responses/AccountNotFound'
+        '500':
+          $ref: '#/components/responses/AccountFault'
+        '502':
+          $ref: '#/components/responses/AccountKeyFault'
   /api/v1/iam/apikeys/{id}/reveal:
     post:
       operationId: accountRevealApikey
@@ -593,7 +637,7 @@ paths:
         '401':
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
-          $ref: '#/components/responses/AccountForbidden'
+          $ref: '#/components/responses/AccountKeyForbidden'
         '404':
           description: |
             No such key in this organization, or its secret was never stored
@@ -602,6 +646,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AccountRc'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/destinations:
     get:
       operationId: deliveryListDestinations
@@ -627,6 +673,8 @@ paths:
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
           $ref: '#/components/responses/AccountForbidden'
+        '500':
+          $ref: '#/components/responses/AccountFault'
     post:
       operationId: deliveryCreateDestination
       tags:
@@ -673,6 +721,8 @@ paths:
           $ref: '#/components/responses/AccountForbidden'
         '409':
           $ref: '#/components/responses/DeliveryConflict'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/destinations/{id}:
     get:
       operationId: deliveryGetDestination
@@ -701,6 +751,8 @@ paths:
           $ref: '#/components/responses/AccountForbidden'
         '404':
           $ref: '#/components/responses/DeliveryNotFound'
+        '500':
+          $ref: '#/components/responses/AccountFault'
     put:
       operationId: deliveryUpdateDestination
       tags:
@@ -740,6 +792,8 @@ paths:
           $ref: '#/components/responses/AccountForbidden'
         '404':
           $ref: '#/components/responses/DeliveryNotFound'
+        '500':
+          $ref: '#/components/responses/AccountFault'
     delete:
       operationId: deliveryDeleteDestination
       tags:
@@ -768,6 +822,8 @@ paths:
           $ref: '#/components/responses/AccountForbidden'
         '404':
           $ref: '#/components/responses/DeliveryNotFound'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/destinations/{id}/test:
     post:
       operationId: deliveryTestDestination
@@ -804,6 +860,8 @@ paths:
           $ref: '#/components/responses/DeliveryNotFound'
         '429':
           $ref: '#/components/responses/DeliveryTooSoon'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/destinations/{id}/activate:
     post:
       operationId: deliveryActivateDestination
@@ -839,6 +897,8 @@ paths:
           $ref: '#/components/responses/DeliveryNotFound'
         '409':
           $ref: '#/components/responses/DeliveryConflict'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/destinations/{id}/pause:
     post:
       operationId: deliveryPauseDestination
@@ -869,6 +929,8 @@ paths:
           $ref: '#/components/responses/DeliveryNotFound'
         '409':
           $ref: '#/components/responses/DeliveryConflict'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/destinations/{id}/resume:
     post:
       operationId: deliveryResumeDestination
@@ -900,6 +962,8 @@ paths:
           $ref: '#/components/responses/DeliveryNotFound'
         '409':
           $ref: '#/components/responses/DeliveryConflict'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/destinations/{id}/deliver:
     post:
       operationId: deliveryDeliverNow
@@ -941,6 +1005,8 @@ paths:
           $ref: '#/components/responses/DeliveryConflict'
         '429':
           $ref: '#/components/responses/DeliveryTooSoon'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/destinations/{id}/history:
     get:
       operationId: deliveryDestinationHistory
@@ -972,6 +1038,8 @@ paths:
           $ref: '#/components/responses/AccountForbidden'
         '404':
           $ref: '#/components/responses/DeliveryNotFound'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/history:
     get:
       operationId: deliveryHistory
@@ -1000,6 +1068,8 @@ paths:
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
           $ref: '#/components/responses/AccountForbidden'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/destinations/{id}/webhook-attempts:
     get:
       operationId: deliveryWebhookAttempts
@@ -1034,6 +1104,8 @@ paths:
           $ref: '#/components/responses/DeliveryNotFound'
         '409':
           $ref: '#/components/responses/DeliveryConflict'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/destinations/{id}/webhook-attempts/{msg_id}/resend:
     post:
       operationId: deliveryResendWebhook
@@ -1065,6 +1137,8 @@ paths:
           $ref: '#/components/responses/DeliveryNotFound'
         '409':
           $ref: '#/components/responses/DeliveryConflict'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/destinations/{id}/secret:
     get:
       operationId: deliveryRevealSecret
@@ -1095,6 +1169,8 @@ paths:
           $ref: '#/components/responses/DeliveryNotFound'
         '409':
           $ref: '#/components/responses/DeliveryConflict'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/delivery/destinations/{id}/secret/rotate:
     post:
       operationId: deliveryRotateSecret
@@ -1126,6 +1202,8 @@ paths:
           $ref: '#/components/responses/DeliveryNotFound'
         '409':
           $ref: '#/components/responses/DeliveryConflict'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/usage:
     get:
       operationId: usageSeries
@@ -1171,6 +1249,8 @@ paths:
           $ref: '#/components/responses/AccountForbidden'
         '429':
           $ref: '#/components/responses/UsageTooSoon'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/usage/top:
     get:
       operationId: usageTop
@@ -1242,6 +1322,8 @@ paths:
           $ref: '#/components/responses/AccountForbidden'
         '429':
           $ref: '#/components/responses/UsageTooSoon'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/usage/alerts:
     get:
       operationId: usageListAlerts
@@ -1268,6 +1350,8 @@ paths:
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
           $ref: '#/components/responses/AccountForbidden'
+        '500':
+          $ref: '#/components/responses/AccountFault'
     post:
       operationId: usageCreateAlert
       tags:
@@ -1302,6 +1386,8 @@ paths:
           $ref: '#/components/responses/AccountForbidden'
         '409':
           $ref: '#/components/responses/UsageAlertConflict'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/usage/alerts/{id}:
     put:
       operationId: usageUpdateAlert
@@ -1340,6 +1426,8 @@ paths:
           $ref: '#/components/responses/UsageAlertNotFound'
         '409':
           $ref: '#/components/responses/UsageAlertConflict'
+        '500':
+          $ref: '#/components/responses/AccountFault'
     delete:
       operationId: usageDeleteAlert
       tags:
@@ -1367,6 +1455,8 @@ paths:
           $ref: '#/components/responses/AccountForbidden'
         '404':
           $ref: '#/components/responses/UsageAlertNotFound'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /api/v1/iam/billing/plans:
     get:
       operationId: billingPlans
@@ -1405,6 +1495,8 @@ paths:
           $ref: '#/components/responses/AccountUnauthorized'
         '403':
           $ref: '#/components/responses/AccountForbidden'
+        '500':
+          $ref: '#/components/responses/AccountFault'
   /.well-known/oauth-authorization-server:
     get:
       operationId: oauthMetadata
@@ -1467,6 +1559,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OauthError'
+        '500':
+          description: '`server_error`: the request failed on our side.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OauthError'
   /oauth/register:
     post:
       operationId: oauthRegister
@@ -1513,6 +1611,12 @@ paths:
             `invalid_client_metadata` anything else, such as a client that
             does not use the authorization code flow. `slow_down` means this
             address registered too many clients in the last minute.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OauthError'
+        '500':
+          description: '`server_error`: the request failed on our side.'
           content:
             application/json:
               schema:
@@ -1664,6 +1768,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OauthError'
+        '500':
+          description: '`server_error`: the request failed on our side.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OauthError'
   /oauth/revoke:
     post:
       operationId: oauthRevoke
@@ -1690,6 +1800,12 @@ paths:
             application/json:
               schema:
                 type: object
+        '500':
+          description: '`server_error`: the request failed on our side.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OauthError'
   /{ip}:
     get:
       operationId: lookupIp
@@ -1862,6 +1978,7 @@ paths:
                       network: 146.70.116.0-146.70.116.255
                       validated: false
                       unvalidated_since: ''
+                      kind: role
                     whois:
                       id: M247-LTD-Vienna
                       name: M247 Vienna
@@ -2006,6 +2123,7 @@ paths:
                       network: 1.1.1.0-1.1.1.255
                       validated: false
                       unvalidated_since: '2025-09-04'
+                      kind: role
                     whois:
                       id: APNIC-LABS
                       name: APNIC Research and Development
@@ -2144,6 +2262,7 @@ paths:
                       network: 66.249.64.0-66.249.95.255
                       validated: true
                       unvalidated_since: ''
+                      kind: role
                     whois:
                       id: GOOGLE
                       name: Google LLC
@@ -2252,6 +2371,7 @@ paths:
                       network: ''
                       validated: false
                       unvalidated_since: ''
+                      kind: ''
                     whois:
                       id: ''
                       name: ''
@@ -3294,6 +3414,7 @@ paths:
                           network: 146.70.116.0-146.70.116.255
                           validated: false
                           unvalidated_since: ''
+                          kind: role
                         whois:
                           id: M247-LTD-Vienna
                           name: M247 Vienna
@@ -3369,6 +3490,10 @@ paths:
                   summary: ips, asns and domains must hold between 1 and 1000 items in all
                   value:
                     error: ips, asns and domains must hold between 1 and 1000 items in all
+                e3:
+                  summary: user_agents must be an object of strings, keyed by the addresses in ips
+                  value:
+                    error: user_agents must be an object of strings, keyed by the addresses in ips
         '401':
           description: No key, or a key that does not work.
           content:
@@ -3774,11 +3899,12 @@ components:
         open:
           type: boolean
           description: |
-            An Open database: free under CC BY-SA 4.0 (credit InternetData,
-            https://internetdata.io, and share what you build from it under
-            the same license). Every organization holds a `standard` license
-            to it from the start, which `standing` and `license_type` report
-            like any other.
+            An Open database: free under CC BY-SA 4.0. If you share the data
+            itself, name InternetData (https://internetdata.io) and the license
+            (https://creativecommons.org/licenses/by-sa/4.0/), with a link to
+            each. A changed copy that you publish keeps that license. Every
+            organization holds a `standard` license to it from the start, which
+            `standing` and `license_type` report like any other.
         license_type:
           type: string
           nullable: true
@@ -5775,7 +5901,10 @@ components:
           description: 'In Web IP: a web server answered here on port 80 or 443. On a paid plan.'
         is_dns_resolver:
           type: boolean
-          description: 'In DNS Resolver IP: an open DNS resolver answered here. On a paid plan.'
+          description: >-
+            In DNS Resolver IP: a DNS server answered here, which may be a name server that answers
+            for its own domains alone. One that looks up names for anybody has both
+            `recursion_available` and `answer_correct` true in `dns_resolver`. On a paid plan.
         is_bittorrent:
           type: boolean
           description: 'In BitTorrent IP: a BitTorrent client was seen here in the last 90 days. On a paid plan.'
@@ -5787,7 +5916,9 @@ components:
         vpn:
           allOf:
             - $ref: '#/components/schemas/ClassDetail'
-          description: VPN IP's row, `{}` when `is_vpn` is false. On a paid plan.
+          description: >-
+            VPN IP's row, `{}` when `is_vpn` is false. On a paid plan; its `confidence` on the max
+            tier.
         tor:
           allOf:
             - $ref: '#/components/schemas/ClassDetail'
@@ -6523,28 +6654,41 @@ components:
       properties:
         email:
           type: string
-          description: Where to report abuse from the address. On a paid plan.
+          description: Where to report abuse from the address. On the max tier.
         name:
           type: string
-          description: The contact. On a paid plan.
+          description: The contact. On the max tier.
         phone:
           type: string
-          description: Its phone number. On a paid plan.
+          description: Its phone number. On the max tier.
         address:
           type: string
-          description: Its postal address. On a paid plan.
+          description: Its postal address. On the max tier.
         country:
           type: string
-          description: ISO 3166 country code. On a paid plan.
+          description: ISO 3166 country code. On the max tier.
         network:
           type: string
-          description: The registry block it was derived from. On a paid plan.
+          description: The registry block it was derived from. On the max tier.
         validated:
           type: boolean
-          description: ARIN reports the contact answered its yearly validation. On a paid plan.
+          description: ARIN reports the contact answered its yearly validation. On the max tier.
         unvalidated_since:
           type: string
-          description: Since when it has not. On a paid plan.
+          description: Since when it has not. On the max tier.
+        kind:
+          type: string
+          description: >
+            How the registry lists this contact. `role` is a shared account, `person` a contact
+            listed as an individual
+
+            and `irt` an incident response team. LACNIC also lists company desks as `person`. With
+            `registry`, the
+
+            mailbox belongs to a registry handling reports for another network. An empty string
+            means the record gives
+
+            no kind. On the max tier.
       required:
         - email
       description: Where to report abuse, from IP Abuse Contact.
@@ -7555,6 +7699,43 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/AccountRc'
+    AccountKeyForbidden:
+      description: |
+        The credential does not hold the scope this endpoint requires
+        (`FORBIDDEN`); the missing scope is deliberately not named. Or the key
+        has a scope the caller may not give out (`SCOPES_EXCEED_PERMISSIONS`),
+        the organization is suspended (`ORG_BANNED`), or the credential was
+        sent over plain HTTP (`KEY_OVER_HTTP`): use `https://`.
+        `rc`: `FORBIDDEN`, `SCOPES_EXCEED_PERMISSIONS`, `ORG_BANNED`, `KEY_OVER_HTTP`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccountRc'
+    AccountKeyRevokeForbidden:
+      description: |
+        The credential does not hold the scope this endpoint requires
+        (`FORBIDDEN`); the missing scope is deliberately not named. Or the
+        organization is suspended (`ORG_BANNED`), or the credential was sent
+        over plain HTTP (`KEY_OVER_HTTP`): use `https://`.
+        `rc`: `FORBIDDEN`, `ORG_BANNED`, `KEY_OVER_HTTP`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccountRc'
+    AccountFault:
+      description: 'The request failed on our side. `rc`: `ERROR`.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccountRc'
+    AccountKeyFault:
+      description: |
+        The service that holds the keys did not complete the change.
+        `rc`: `APIKEY_ERROR`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AccountRc'
     AccountNotFound:
       description: No such key in this organization.
       content:
@@ -7608,6 +7789,8 @@ components:
         The credential lacks the scope (`FORBIDDEN`), or the request exceeds the calling key
         (`EXCEEDS_KEY`). `errors` lists what exceeds it: `allowed_scopes:<scope>`,
         `allowed_cidrs:OUTSIDE_KEY` or `expires:AFTER_KEY`.
+        For a sign-in, `SCOPES_EXCEED_PERMISSIONS` means the request asks for a scope the
+        person may not give out. `ORG_BANNED` means the organization is suspended.
       content:
         application/json:
           schema:

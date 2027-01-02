@@ -131,6 +131,7 @@ public sealed class Result
                 Network = "",
                 Validated = false,
                 UnvalidatedSince = "",
+                Kind = "",
             },
             Whois = new Whois
             {
@@ -244,8 +245,8 @@ public sealed class Result
     public bool? IsWeb => raw.IsWeb;
 
     /// <summary>
-    /// Whether the address is in DNS Resolver IP: an open DNS resolver answered on it. On a paid plan
-    /// that includes it.
+    /// Whether the address is in DNS Resolver IP: a DNS server answered there, which may be a name
+    /// server that answers for its own domains alone. On a paid plan that includes it.
     /// </summary>
     public bool? IsDnsResolver => raw.IsDnsResolver;
 
