@@ -632,7 +632,8 @@
       "country": "",
       "network": "",
       "validated": false,
-      "unvalidated_since": ""
+      "unvalidated_since": "",
+      "kind": ""
     },
     "whois": {
       "id": "",
@@ -745,7 +746,8 @@
         "country": "",
         "network": "",
         "validated": false,
-        "unvalidated_since": ""
+        "unvalidated_since": "",
+        "kind": ""
       },
       "whois": {
         "id": "",
@@ -2590,7 +2592,8 @@
           "country": "AT",
           "network": "146.70.116.0-146.70.116.255",
           "validated": false,
-          "unvalidated_since": ""
+          "unvalidated_since": "",
+          "kind": "role"
         },
         "whois": {
           "id": "M247-LTD-Vienna",
@@ -3220,7 +3223,8 @@
           "country": "AT",
           "network": "146.70.116.0-146.70.116.255",
           "validated": false,
-          "unvalidated_since": ""
+          "unvalidated_since": "",
+          "kind": "role"
         },
         "whois": {
           "id": "M247-LTD-Vienna",
@@ -3368,7 +3372,7 @@
           "flag_unicode": "U+1F1E6 U+1F1F9",
           "region": "Vienna",
           "region_code": "AT-9",
-          "city": "Vienna",
+          "city": "Leopoldstadt",
           "postal_code": "1230",
           "latitude": 48.20849,
           "longitude": 16.37208,
@@ -3472,7 +3476,7 @@
           "identity": "verified",
           "verified_by": "list",
           "confidence": "high",
-          "first_seen": "2026-11-21",
+          "first_seen": "2026-08-21",
           "last_seen": "2026-11-21"
         },
         "carrier": {
@@ -3528,7 +3532,7 @@
           "port": 53,
           "recursion_available": true,
           "rcode": 0,
-          "answer_correct": true,
+          "answer_correct": false,
           "first_seen": "2026-08-09",
           "last_seen": "2026-11-07"
         },
@@ -3578,12 +3582,13 @@
         "abuse": {
           "email": "abuse@m247.ro",
           "name": "M247 Europe",
-          "phone": "",
+          "phone": "+40 21 555 0119",
           "address": "Sos. Fabrica de Glucoza, Nr 11B, etaj 1, Sector 2, Bucuresti Romania",
           "country": "AT",
           "network": "146.70.116.0-146.70.116.255",
           "validated": false,
-          "unvalidated_since": ""
+          "unvalidated_since": "2026-10-30",
+          "kind": "role"
         },
         "whois": {
           "id": "M247-LTD-Vienna",
@@ -3597,12 +3602,12 @@
           "asn": 9009
         },
         "rwhois": {
-          "id": "",
-          "name": "",
-          "country": "",
-          "source": "",
-          "domain": "",
-          "abuse_email": ""
+          "id": "NET-146-70-116-128-29",
+          "name": "Vienna Colocation Customer",
+          "country": "HU",
+          "source": "m247-rwhois",
+          "domain": "m247global.net",
+          "abuse_email": "noc@m247global.net"
         },
         "reverse_ip": {
           "total": 0,
@@ -3687,7 +3692,7 @@
             "flag_unicode": "U+1F1E6 U+1F1F9",
             "region": "Vienna",
             "region_code": "AT-9",
-            "city": "Vienna",
+            "city": "Leopoldstadt",
             "postal_code": "1230",
             "latitude": 48.20849,
             "longitude": 16.37208,
@@ -3791,7 +3796,7 @@
             "identity": "verified",
             "verified_by": "list",
             "confidence": "high",
-            "first_seen": "2026-11-21",
+            "first_seen": "2026-08-21",
             "last_seen": "2026-11-21"
           },
           "carrier": {
@@ -3829,7 +3834,7 @@
             "port": 53,
             "recursion_available": true,
             "rcode": 0,
-            "answer_correct": true,
+            "answer_correct": false,
             "first_seen": "2026-08-09",
             "last_seen": "2026-11-07"
           },
@@ -3878,12 +3883,13 @@
           "abuse": {
             "email": "abuse@m247.ro",
             "name": "M247 Europe",
-            "phone": "",
+            "phone": "+40 21 555 0119",
             "address": "Sos. Fabrica de Glucoza, Nr 11B, etaj 1, Sector 2, Bucuresti Romania",
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "2026-10-30",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -3897,12 +3903,12 @@
             "asn": 9009
           },
           "rwhois": {
-            "id": "",
-            "name": "",
-            "country": "",
-            "source": "",
-            "domain": "",
-            "abuse_email": ""
+            "id": "NET-146-70-116-128-29",
+            "name": "Vienna Colocation Customer",
+            "country": "HU",
+            "source": "m247-rwhois",
+            "domain": "m247global.net",
+            "abuse_email": "noc@m247global.net"
           },
           "reverse_ip": {
             "total": 0,
@@ -4009,7 +4015,8 @@
           "country": "AT",
           "network": "146.70.116.0-146.70.116.255",
           "validated": false,
-          "unvalidated_since": ""
+          "unvalidated_since": "",
+          "kind": "role"
         },
         "whois": {
           "id": "M247-LTD-Vienna",
@@ -4236,7 +4243,8 @@
           "country": "AU",
           "network": "1.1.1.0-1.1.1.255",
           "validated": false,
-          "unvalidated_since": "2025-09-04"
+          "unvalidated_since": "2025-09-04",
+          "kind": "role"
         },
         "whois": {
           "id": "APNIC-LABS",
@@ -4484,7 +4492,8 @@
           "country": "US",
           "network": "66.249.64.0-66.249.95.255",
           "validated": true,
-          "unvalidated_since": ""
+          "unvalidated_since": "",
+          "kind": "role"
         },
         "whois": {
           "id": "GOOGLE",
@@ -9135,7 +9144,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -9307,7 +9317,8 @@
             "country": "AU",
             "network": "1.1.1.0-1.1.1.255",
             "validated": false,
-            "unvalidated_since": "2025-09-04"
+            "unvalidated_since": "2025-09-04",
+            "kind": "role"
           },
           "whois": {
             "id": "APNIC-LABS",
@@ -9589,7 +9600,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -9747,7 +9759,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -9904,7 +9917,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -10061,7 +10075,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -10217,7 +10232,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -10373,7 +10389,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -10535,7 +10552,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -10697,7 +10715,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -10857,7 +10876,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -11016,7 +11036,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -11175,7 +11196,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -11336,7 +11358,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -11495,7 +11518,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -11655,7 +11679,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -11814,7 +11839,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -11973,7 +11999,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -12132,7 +12159,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -12291,7 +12319,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -12450,7 +12479,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -12751,7 +12781,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -12907,7 +12938,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -12941,6 +12973,328 @@
         },
         "expect": {
           "blocked": true,
+          "missing": []
+        }
+      },
+      {
+        "name": "any-of-false-entry-is-ignored",
+        "why": "A false entry of a list names nothing, as a false member does. Compared with the answer it matched every visitor who is not on Tor.",
+        "body": {
+          "ip": "146.70.116.130",
+          "is_bogon": false,
+          "is_vpn": true,
+          "is_tor": false,
+          "is_relay": false,
+          "is_bot": false,
+          "is_resproxy": true,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "is_pubproxy": true,
+          "is_hosting": true,
+          "is_cdn": false,
+          "is_anycast": false,
+          "is_carrier": false,
+          "is_satellite": false,
+          "is_ssh": false,
+          "is_smtp": false,
+          "is_web": false,
+          "is_dns_resolver": false,
+          "is_bittorrent": false,
+          "is_place": false,
+          "vpn": {
+            "provider": "mullvad",
+            "provider_name": "Mullvad",
+            "confidence": "high",
+            "last_seen": "2026-11-13"
+          },
+          "tor": {},
+          "relay": {},
+          "resproxy": {
+            "provider": "brightdata",
+            "provider_name": "Bright Data",
+            "first_seen": "2026-06-01",
+            "last_seen": "2026-11-12",
+            "hits": 7,
+            "hits_days_pct": 42,
+            "providers_num": 2
+          },
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {},
+          "pubproxy": {
+            "entry": true,
+            "exit": false,
+            "protocols": [
+              "socks5"
+            ],
+            "num_ports": 1,
+            "num_proxies": 0,
+            "last_seen": "2026-11-12",
+            "last_usable": "2026-11-12"
+          },
+          "hosting": {
+            "provider": "m247",
+            "provider_name": "M247",
+            "confidence": "high",
+            "last_seen": "2026-11-13"
+          },
+          "cdn": {},
+          "bot": {},
+          "carrier": {},
+          "satellite": {},
+          "ssh": {},
+          "smtp": {},
+          "web": [],
+          "dns_resolver": {},
+          "bittorrent": {},
+          "place": {},
+          "location": {
+            "continent": "EU",
+            "continent_name": "Europe",
+            "country": "AT",
+            "country_name": "Austria",
+            "timezone": "Europe/Vienna",
+            "currency_code": "EUR",
+            "currency_name": "Euro",
+            "currency_symbol": "€",
+            "flag_emoji": "🇦🇹",
+            "flag_unicode": "U+1F1E6 U+1F1F9",
+            "region": "Vienna",
+            "region_code": "AT-9",
+            "city": "Vienna",
+            "postal_code": "1230",
+            "latitude": 48.20849,
+            "longitude": 16.37208,
+            "accuracy_radius": 10,
+            "geoname_id": "2761369",
+            "dma_code": "",
+            "last_changed": "2026-10-06"
+          },
+          "asn": {
+            "asn": 9009,
+            "name": "M247 Europe SRL",
+            "domain": "m247global.com",
+            "type": "hosting",
+            "prefix": "146.70.116.0/24",
+            "country": "RO",
+            "rpki_status": "not_found"
+          },
+          "company": {
+            "name": "M247 LTD Vienna Infrastructure",
+            "domain": "m247.ro",
+            "type": "hosting",
+            "country": "AT"
+          },
+          "hostname": "",
+          "abuse": {
+            "email": "abuse@m247.ro",
+            "name": "M247 Europe",
+            "phone": "",
+            "address": "Sos. Fabrica de Glucoza, Nr 11B, etaj 1, Sector 2, Bucuresti Romania",
+            "country": "AT",
+            "network": "146.70.116.0-146.70.116.255",
+            "validated": false,
+            "unvalidated_since": "",
+            "kind": "role"
+          },
+          "whois": {
+            "id": "M247-LTD-Vienna",
+            "name": "M247 Vienna",
+            "org": "ORG-MES59-RIPE",
+            "country": "AT",
+            "status": "LEGACY",
+            "source": "ripe",
+            "domain": "m247.ro",
+            "abuse_email": "abuse@m247.ro",
+            "asn": 9009
+          },
+          "rwhois": {
+            "id": "",
+            "name": "",
+            "country": "",
+            "source": "",
+            "domain": "",
+            "abuse_email": ""
+          },
+          "reverse_ip": {
+            "total": 0
+          },
+          "hosted_domains": {
+            "total": 0
+          }
+        },
+        "condition": {
+          "is_tor": [
+            true,
+            false
+          ]
+        },
+        "expect": {
+          "blocked": false,
+          "missing": []
+        }
+      },
+      {
+        "name": "any-of-object-naming-nothing-is-ignored",
+        "why": "An object of a list whose members are all ignored names nothing. Matched, it held for every VPN whatever its provider.",
+        "body": {
+          "ip": "146.70.116.130",
+          "is_bogon": false,
+          "is_vpn": true,
+          "is_tor": false,
+          "is_relay": false,
+          "is_bot": false,
+          "is_resproxy": true,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "is_pubproxy": true,
+          "is_hosting": true,
+          "is_cdn": false,
+          "is_anycast": false,
+          "is_carrier": false,
+          "is_satellite": false,
+          "is_ssh": false,
+          "is_smtp": false,
+          "is_web": false,
+          "is_dns_resolver": false,
+          "is_bittorrent": false,
+          "is_place": false,
+          "vpn": {
+            "provider": "mullvad",
+            "provider_name": "Mullvad",
+            "confidence": "high",
+            "last_seen": "2026-11-13"
+          },
+          "tor": {},
+          "relay": {},
+          "resproxy": {
+            "provider": "brightdata",
+            "provider_name": "Bright Data",
+            "first_seen": "2026-06-01",
+            "last_seen": "2026-11-12",
+            "hits": 7,
+            "hits_days_pct": 42,
+            "providers_num": 2
+          },
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {},
+          "pubproxy": {
+            "entry": true,
+            "exit": false,
+            "protocols": [
+              "socks5"
+            ],
+            "num_ports": 1,
+            "num_proxies": 0,
+            "last_seen": "2026-11-12",
+            "last_usable": "2026-11-12"
+          },
+          "hosting": {
+            "provider": "m247",
+            "provider_name": "M247",
+            "confidence": "high",
+            "last_seen": "2026-11-13"
+          },
+          "cdn": {},
+          "bot": {},
+          "carrier": {},
+          "satellite": {},
+          "ssh": {},
+          "smtp": {},
+          "web": [],
+          "dns_resolver": {},
+          "bittorrent": {},
+          "place": {},
+          "location": {
+            "continent": "EU",
+            "continent_name": "Europe",
+            "country": "AT",
+            "country_name": "Austria",
+            "timezone": "Europe/Vienna",
+            "currency_code": "EUR",
+            "currency_name": "Euro",
+            "currency_symbol": "€",
+            "flag_emoji": "🇦🇹",
+            "flag_unicode": "U+1F1E6 U+1F1F9",
+            "region": "Vienna",
+            "region_code": "AT-9",
+            "city": "Vienna",
+            "postal_code": "1230",
+            "latitude": 48.20849,
+            "longitude": 16.37208,
+            "accuracy_radius": 10,
+            "geoname_id": "2761369",
+            "dma_code": "",
+            "last_changed": "2026-10-06"
+          },
+          "asn": {
+            "asn": 9009,
+            "name": "M247 Europe SRL",
+            "domain": "m247global.com",
+            "type": "hosting",
+            "prefix": "146.70.116.0/24",
+            "country": "RO",
+            "rpki_status": "not_found"
+          },
+          "company": {
+            "name": "M247 LTD Vienna Infrastructure",
+            "domain": "m247.ro",
+            "type": "hosting",
+            "country": "AT"
+          },
+          "hostname": "",
+          "abuse": {
+            "email": "abuse@m247.ro",
+            "name": "M247 Europe",
+            "phone": "",
+            "address": "Sos. Fabrica de Glucoza, Nr 11B, etaj 1, Sector 2, Bucuresti Romania",
+            "country": "AT",
+            "network": "146.70.116.0-146.70.116.255",
+            "validated": false,
+            "unvalidated_since": "",
+            "kind": "role"
+          },
+          "whois": {
+            "id": "M247-LTD-Vienna",
+            "name": "M247 Vienna",
+            "org": "ORG-MES59-RIPE",
+            "country": "AT",
+            "status": "LEGACY",
+            "source": "ripe",
+            "domain": "m247.ro",
+            "abuse_email": "abuse@m247.ro",
+            "asn": 9009
+          },
+          "rwhois": {
+            "id": "",
+            "name": "",
+            "country": "",
+            "source": "",
+            "domain": "",
+            "abuse_email": ""
+          },
+          "reverse_ip": {
+            "total": 0
+          },
+          "hosted_domains": {
+            "total": 0
+          }
+        },
+        "condition": {
+          "vpn": [
+            {
+              "provider": false
+            },
+            {
+              "provider": "nordvpn"
+            }
+          ]
+        },
+        "expect": {
+          "blocked": false,
           "missing": []
         }
       },
@@ -13063,7 +13417,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -13232,7 +13587,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -13390,7 +13746,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -13548,7 +13905,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -13706,7 +14064,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -13864,7 +14223,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -14025,7 +14385,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -14215,7 +14576,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -14405,7 +14767,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -14596,7 +14959,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -14789,7 +15153,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -14948,7 +15313,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -15282,7 +15648,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -15623,7 +15990,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -15842,7 +16210,8 @@
             "country": "AU",
             "network": "1.1.1.0-1.1.1.255",
             "validated": false,
-            "unvalidated_since": "2025-09-04"
+            "unvalidated_since": "2025-09-04",
+            "kind": "role"
           },
           "whois": {
             "id": "APNIC-LABS",
@@ -16022,7 +16391,8 @@
             "country": "AU",
             "network": "1.1.1.0-1.1.1.255",
             "validated": false,
-            "unvalidated_since": "2025-09-04"
+            "unvalidated_since": "2025-09-04",
+            "kind": "role"
           },
           "whois": {
             "id": "APNIC-LABS",
@@ -16145,6 +16515,11 @@
         "name": "empty-condition",
         "why": "Nothing to satisfy means it matches every answer, which is a total outage.",
         "condition": {}
+      },
+      {
+        "name": "empty-condition-list",
+        "why": "An empty list can never match a visitor. Omit the condition to let everyone through.",
+        "condition": []
       },
       {
         "name": "every-entry-ignored",
@@ -16386,6 +16761,33 @@
         "requests": 1
       }
     },
+    "shortForwardedFor": {
+      "why": "Count from the right when depth is positive. If the header has too few addresses or is missing, use the connection's peer even when the framework trusts the header. Warn once per middleware, without logging any address. Repeat each short case on the same middleware.",
+      "peer": "8.8.4.4",
+      "header": "1.1.1.1, 9.9.9.9",
+      "cases": [
+        {
+          "depth": 2,
+          "asked": "1.1.1.1",
+          "warnings": 0
+        },
+        {
+          "depth": 3,
+          "asked": "8.8.4.4",
+          "warnings": 1
+        },
+        {
+          "depth": 4,
+          "asked": "8.8.4.4",
+          "warnings": 1
+        }
+      ],
+      "missing": {
+        "depth": 1,
+        "asked": "8.8.4.4",
+        "warnings": 1
+      }
+    },
     "forwardedPort": {
       "why": "Some proxies write a visitor's address with its port, 45.83.91.1:51234 or [2001:4860:4860::8888]:443, as Azure's gateways do. That text is no address, so its lookup failed as a bad_request that nothing logs, and a request a condition should have refused went through. The middleware reads whatever its selector answered, the framework's own accessor and a caller's own selector included, without the port and the brackets. A bare IPv6 address has colons of its own and is read whole, whatever its last group looks like. Send each address in a header a selector reads, with an answer whose is_vpn is true: the request is refused, one lookup goes out, it asks for asked, and the address the middleware hands the app is asked too. Then private arrives on a middleware of its own: no lookup is sent, and the warning about an address that is not public comes out, naming private.names. The client's own lookup still refuses an address with a port, since only a proxy writes one.",
       "condition": {
@@ -16445,6 +16847,124 @@
     "accepted": [
       "https://proxy.example.test/v1",
       "https://proxy.example.test/v1/%40edge"
+    ]
+  },
+  "downloadDigest": {
+    "why": "The redirect that answers a download carries the SHA-256 of the exact file it links to, as 64 lowercase hex characters. A call that transfers the file checks the bytes that arrived against it, whether it writes a file, fills a buffer or hands back bytes, and a file at the destination is replaced only once they match. Serve `body` from storage and `headers` beside Location on the 302. A mismatch is the transfer's failure: `network`, retryable, sent once, and the message holds both digests and never the link. A digest that is missing or is not 64 lowercase hex characters is an answer the client can't read, so the call for the link is retried, as a redirect without a Location is, then fails as `server_error` with status 302, and nothing is asked of storage. The call that only returns the link works without one. In every refused case the file already at the destination holds its old bytes and no partial file is left.",
+    "header": "X-InternetData-SHA256",
+    "old": "the file that was there before\n",
+    "cases": [
+      {
+        "name": "digest-matches",
+        "body": "start_ip,end_ip,country\n1.0.0.0,1.0.0.255,AU\n",
+        "headers": {
+          "X-InternetData-SHA256": "8c747b8409af78602c00cb9f3814ced3b4a78a34dd9f450dd0c1abeb38762873"
+        },
+        "expect": {
+          "saved": true
+        }
+      },
+      {
+        "name": "header-name-in-lowercase",
+        "body": "start_ip,end_ip,country\n1.0.0.0,1.0.0.255,AU\n",
+        "headers": {
+          "x-internetdata-sha256": "8c747b8409af78602c00cb9f3814ced3b4a78a34dd9f450dd0c1abeb38762873"
+        },
+        "expect": {
+          "saved": true
+        }
+      },
+      {
+        "name": "empty-file",
+        "body": "",
+        "headers": {
+          "X-InternetData-SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "expect": {
+          "saved": true
+        }
+      },
+      {
+        "name": "one-byte-changed",
+        "body": "start_ip,end_ip,country\n1.0.0.0,1.0.0.255,AT\n",
+        "headers": {
+          "X-InternetData-SHA256": "8c747b8409af78602c00cb9f3814ced3b4a78a34dd9f450dd0c1abeb38762873"
+        },
+        "expect": {
+          "saved": false,
+          "kind": "network",
+          "retryable": true,
+          "transfers": 1
+        }
+      },
+      {
+        "name": "digest-missing",
+        "body": "start_ip,end_ip,country\n1.0.0.0,1.0.0.255,AU\n",
+        "headers": {},
+        "expect": {
+          "saved": false,
+          "kind": "server_error",
+          "retryable": true,
+          "status": 302,
+          "transfers": 0
+        }
+      },
+      {
+        "name": "digest-empty",
+        "body": "start_ip,end_ip,country\n1.0.0.0,1.0.0.255,AU\n",
+        "headers": {
+          "X-InternetData-SHA256": ""
+        },
+        "expect": {
+          "saved": false,
+          "kind": "server_error",
+          "retryable": true,
+          "status": 302,
+          "transfers": 0
+        }
+      },
+      {
+        "name": "digest-short",
+        "body": "start_ip,end_ip,country\n1.0.0.0,1.0.0.255,AU\n",
+        "headers": {
+          "X-InternetData-SHA256": "8c747b8409af78602c00cb9f3814ced3b4a78a34dd9f450dd0c1abeb3876287"
+        },
+        "expect": {
+          "saved": false,
+          "kind": "server_error",
+          "retryable": true,
+          "status": 302,
+          "transfers": 0
+        }
+      },
+      {
+        "name": "digest-in-uppercase",
+        "body": "start_ip,end_ip,country\n1.0.0.0,1.0.0.255,AU\n",
+        "headers": {
+          "X-InternetData-SHA256": "8C747B8409AF78602C00CB9F3814CED3B4A78A34DD9F450DD0C1ABEB38762873"
+        },
+        "expect": {
+          "saved": false,
+          "kind": "server_error",
+          "retryable": true,
+          "status": 302,
+          "transfers": 0
+        }
+      },
+      {
+        "name": "digest-with-a-prefix",
+        "body": "start_ip,end_ip,country\n1.0.0.0,1.0.0.255,AU\n",
+        "headers": {
+          "X-InternetData-SHA256": "sha256:8c747b8409af78602c00cb9f3814ced3b4a78a34dd9f450dd0c1abeb38762873"
+        },
+        "expect": {
+          "saved": false,
+          "kind": "server_error",
+          "retryable": true,
+          "status": 302,
+          "transfers": 0
+        }
+      }
     ]
   },
   "visibility": {
@@ -18548,7 +19068,8 @@
             "country": "AT",
             "network": "146.70.116.0-146.70.116.255",
             "validated": false,
-            "unvalidated_since": ""
+            "unvalidated_since": "",
+            "kind": "role"
           },
           "whois": {
             "id": "M247-LTD-Vienna",
@@ -18691,7 +19212,9 @@
       "apis-google",
       "arrowmonitor",
       "artemis web reader",
+      "barefootbuyer catalogsync/",
       "barkrowler",
+      "belby/",
       "better stack",
       "betterstack",
       "bigscootsmonitor",
@@ -18712,6 +19235,7 @@
       "claude-agent",
       "claude-user",
       "claude-web",
+      "cloudbizagent",
       "cloudflare custom hostname verification",
       "cloudflare-agentreadiness",
       "cloudflare-ai-search",
@@ -18722,6 +19246,7 @@
       "compatible: feedblitz",
       "compatible; detectify",
       "compatible; inoreader.com",
+      "compatible;pingbreak",
       "conductor monitoring",
       "cortexwp-ai-connector",
       "crawl",
@@ -18827,6 +19352,8 @@
       "paymentic/",
       "paypal ipn",
       "perplexity-user",
+      "pingbreak-webhook/",
+      "pingbreak/",
       "pingdom",
       "pingping.io/",
       "pinterest",
@@ -18837,6 +19364,7 @@
       "proximic",
       "pulsetic.com",
       "pwabuilderhttpagent",
+      "quantelix-agent",
       "redactuswebclassifier/",
       "rsiteauditor",
       "rssapi/",
@@ -18848,6 +19376,7 @@
       "semonto/",
       "sendcloud/",
       "shopify-captain-hook",
+      "shopify/cloudsurf",
       "simpay-ipn",
       "sistrix optimizer",
       "site24x7",
@@ -18884,8 +19413,10 @@
       "wordfence central",
       "wp-compress/saas",
       "wpmu dev broken link checker",
+      "wpthin/",
       "wpumbrella",
       "www.deadlinkchecker.com",
+      "wydtn/",
       "x-wiz-redagent",
       "y!j-bru",
       "y!j-brw",
@@ -18926,6 +19457,16 @@
       "CheckTheCal LinkFinderBot/1.0 (+https://checkthecal.com/link-finder-bot; calendar link finder)",
       "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36 KonversAI-Bot/1.0 (+https://konvers.ai; contact@konvers.ai)",
       "AnaleoBot-Manual/1.0",
+      "Mozilla/5.0 (compatible; PingBreak Free monitoring; +https://pingbreak.com/)",
+      "Pingbreak-Webhook/2",
+      "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36 WPThin/1.0",
+      "Quantelix-Agent",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Shopify/Cloudsurf (bot; +https://www.shopify.com)",
+      "wydtn/1.0",
+      "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0 Iztok/1.0 (+https://iztok.ai/bot)",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.5993.70 Safari/537.36 (compatible; CMbot/1.0; +https://cmbot.cm.com; web scraping for knowledge; contact: support@cm.com)",
+      "CloudbizAgent/1.0 (+https://agent.cloudbiz.com)",
+      "Mozilla/5.0 (compatible; ZamenPriceBot/1.0; +https://zamen.io/bot)",
       "UptimeBot/1.0 (+https://www.getuptime.co)",
       "FeedOtter/2.1",
       "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
@@ -18962,6 +19503,17 @@
       "Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
       "Mozilla/5.0 (compatible; CCBot/2.0; +https://commoncrawl.org/faq/)",
       "Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)",
+      "NobiBot/1.0 (+https://nobi.ai/bot)",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36 AudEstoBot/1.0",
+      "WebfonBot/1.0 (+https://webfon.io/legal/bot)",
+      "Mozilla/5.0 (compatible; BanyanBot/1.0; +https://trybanyan.ai/bot)",
+      "BarefootBuyer CatalogSync/1.0 (+https://barefootrussia.ru/bot)",
+      "Mozilla/5.0 (compatible; Belby/1.0; +https://belby.ai)",
+      "ContextDevBot/2.0 (+https://docs.context.dev/bot)",
+      "crawler0000000000000000000000000000000000000000000000000000000000000000000000a",
+      "Acme SiteCrawler",
+      "Mozilla/5.0 (compatible; Acme SiteCrawler; +https://a.com) MyLib/2.0",
+      "0000000000000000000000000000000000000000000000000000000000000000bot/1.0",
       "Mozilla/5.0 (compatible; CensysInspect/1.1; +https://about.censys.io/)",
       "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent) Chrome/145.0.0.0 Safari/537.36",
       "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Amzn-SearchBot/0.1) Chrome/119.0.6045.214 Safari/537.36",
@@ -19017,10 +19569,21 @@
       "Mozilla/5.0 (Linux; U; Android 11; en; Galaxy Watch4) AppleWebKit/537.36 Chrome/61 Mobile Safari/537.36",
       "Stopwatch%20App/3 CFNetwork/1410 Darwin/22.6.0",
       "WordPress/6.9; https://follow.it",
+      "WordPress/6.9; https://pingbreak.com",
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36 DomainScopeWatch/1.0",
       "Mozilla/5.0 (compatible; competitor-watch/1.0)",
       "Mozilla/5.0 (Linux; Android 4.4.2; C6833 Build/14.3.A.0.681) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/30.0.0.0 Mobile Safari/537.36 SmartWatch(Sony;SW2;660x800)",
       "BlackBerry9000/4.6.0.167 Profile/MIDP-2.0 Configuration/CLDC-1.1 VendorID/102",
+      "Jamaat/1 CFNetwork/3896.300.71.2.4 Darwin/27.3.0",
+      "Mozilla/5.0 (Series40; NokiaC3-03/07.48; Profile/MIDP-2.1 Configuration/CLDC-1.1) Gecko/20100401 S40OviBrowser/2.2.0.0.33",
+      "Mozilla/5.0 (Symbian/3; Series60/5.2 NokiaN8-00/014.002; Profile/MIDP-2.1 Configuration/CLDC-1.1; en-us) AppleWebKit/525 (KHTML, like Gecko) Version/3.0 BrowserNG/7.2.8.10",
+      "POLARIS/6.01 (BREW 3.1.5; U; en-us; LG; LX265; POLARIS/6.01/WAP) MMP/2.0 profile/MIDP-2.1 Configuration/CLDC-1.1",
+      "Opera/9.80 (Bada; Opera Mini/6.5/32.855; U; en) Presto/2.8.119 Version/11.10",
+      "Mozilla/5.0 (Maemo; Linux armv7l; rv:10.0.1) Gecko/20100101 Firefox/10.0.1 Fennec/10.0.1",
+      "Mozilla/4.0 (compatible; MSIE 4.01; Windows CE; PPC; 240x320)",
+      "Mozilla/4.0 (compatible; MSIE 6.0; Windows CE; Android 4.0)",
+      "MyApp/1 CFNetwork/1128.0.1 Darwin/19.6.0 (x86_64)",
+      "Mozilla/5.0 (X11; U; Linux i686; en-US) AppleWebKit/534.3 (KHTML, like Gecko) MeeGo/1.0 Chrome/6.0.472.63 Safari/534.3",
       "Mozilla/5.0 (SymbianOS/9.2; U; Series60/3.1 NokiaN95/12.0.013; Profile/MIDP-2.0 Configuration/CLDC-1.1 ) AppleWebKit/413 (KHTML, like Gecko) Safari/413",
       "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/7.0 Chrome/145.0.0.0 TV Safari/537.36",
       "Mozilla/5.0 (PlayStation; PlayStation 5/2.26) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0 Safari/605.1.15",
