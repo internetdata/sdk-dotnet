@@ -101,7 +101,8 @@ public class DatabaseTests
 
         Assert.True(transfer.Written > 0, "nothing was transferred");
         Assert.Equal(transfer.Written, new FileInfo(transfer.Path).Length);
-        Assert.False(File.Exists(transfer.Path + ".part"), "the .part file outlived a successful transfer");
+        // Nothing beside it: a partial file of the download would be here.
+        Assert.Single(Directory.GetFiles(Path.GetDirectoryName(transfer.Path)!));
         var body = await File.ReadAllBytesAsync(transfer.Path);
         Assert.True(body.Length > 2 && body[0] == 0x1f && body[1] == 0x8b, "the payload is not gzip");
 

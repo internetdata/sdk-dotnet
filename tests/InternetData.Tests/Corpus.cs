@@ -1,5 +1,6 @@
 using System.Net;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -281,6 +282,14 @@ internal static class Stub
 
     // The corpus's free answer, every member a lookup must carry and no other, for another
     // address and with VPN IP's flag set where a test needs one.
+    // The headers of a download's 302: where the file is, and the SHA-256 of what is there.
+    internal static Dictionary<string, string> Redirect(string location, byte[] file)
+        => new()
+        {
+            ["Location"] = location,
+            ["X-InternetData-SHA256"] = Convert.ToHexString(SHA256.HashData(file)).ToLowerInvariant(),
+        };
+
     internal static string LookupBody(string ip, bool? isVpn = null)
     {
         var body = JsonNode.Parse(Corpus.Case("lookup", "free-answer").GetProperty("body").GetRawText())!.AsObject();

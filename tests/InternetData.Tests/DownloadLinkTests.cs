@@ -135,7 +135,10 @@ public class DownloadLinkTests
             if (request.RequestUri!.Host == "api.test")
             {
                 var redirect = new HttpResponseMessage(HttpStatusCode.Found) { RequestMessage = request };
-                redirect.Headers.TryAddWithoutValidation("Location", link);
+                foreach (var (name, value) in Stub.Redirect(link, [1, 2, 3]))
+                {
+                    redirect.Headers.TryAddWithoutValidation(name, value);
+                }
                 return Task.FromResult(redirect);
             }
             if (request.RequestUri.Host == "broken.test")

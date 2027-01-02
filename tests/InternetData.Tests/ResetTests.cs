@@ -155,6 +155,9 @@ public class ResetTests
             listener.Stop();
         }
 
+        // Of no file: every transfer here is cut off before it could be compared.
+        private static readonly string Digest = $"X-InternetData-SHA256: {new string('0', 64)}\r\n";
+
         private async Task ServeAsync()
         {
             while (true)
@@ -163,11 +166,11 @@ public class ResetTests
                 await ReadRequestAsync(socket);
                 if (Interlocked.Increment(ref requests) == 1 && redirects)
                 {
-                    await SendAsync(socket, $"HTTP/1.1 302 Found\r\nLocation: {BaseUrl}/file\r\n"
+                    await SendAsync(socket, $"HTTP/1.1 302 Found\r\nLocation: {BaseUrl}/file\r\n{Digest}"
                         + "Content-Length: 0\r\nConnection: close\r\n\r\n");
                     continue;
                 }
-                var location = status == 302 ? $"Location: {BaseUrl}/file\r\n" : "";
+                var location = status == 302 ? $"Location: {BaseUrl}/file\r\n{Digest}" : "";
                 await SendAsync(socket, $"HTTP/1.1 {status} Answer\r\nContent-Type: application/json\r\n"
                     + location + "Content-Length: 100\r\n\r\n{\"ip\":\"45.83.91.1\",");
                 // Long enough for the client to have read what came, so the reset lands mid-body.

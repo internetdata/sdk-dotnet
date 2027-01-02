@@ -29,8 +29,7 @@ public class UserAgentTests
             }
             if (request.RequestUri.AbsolutePath.Contains("/database/download", StringComparison.Ordinal))
             {
-                return StubHandler.Json(new Route(
-                    "", 302, new Dictionary<string, string> { ["Location"] = "https://storage.test/blob" }));
+                return StubHandler.Json(new Route("", 302, Stub.Redirect("https://storage.test/blob", "data"u8.ToArray())));
             }
             if (request.RequestUri.AbsolutePath == "/8.8.8.8")
             {

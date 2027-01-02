@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -13,6 +14,7 @@ namespace InternetData.Tests;
 // The v2 responses nest their payload, and an unwrap at the wrong depth returns nothing against a
 // perfectly healthy API. The Node SDK shipped exactly that in 1.0.x: `checksums` read a top-level
 // `sha256` that is not there.
+[Collection(nameof(AllocationHeavyTests))]
 public class DatabaseTests
 {
     private static readonly Dictionary<string, Route> Bodies = new()
@@ -155,6 +157,7 @@ public class DatabaseTests
             }
             var response = new HttpResponseMessage(HttpStatusCode.Redirect);
             response.Headers.Location = new Uri("https://s3.example.test/blob?sig=abc");
+            response.Headers.Add("X-InternetData-SHA256", Convert.ToHexString(SHA256.HashData([1, 2, 3])).ToLowerInvariant());
             return response;
         });
         using var client = Stub.Client(handler);
@@ -287,8 +290,7 @@ public class DatabaseTests
 
         var storageCalls = 0;
         var storage = new StubHandler(request => request.RequestUri!.Host != "storage.test"
-            ? StubHandler.Json(new Route(
-                "", 302, new Dictionary<string, string> { ["Location"] = "https://storage.test/blob" }))
+            ? StubHandler.Json(new Route("", 302, Stub.Redirect("https://storage.test/blob", "data"u8.ToArray())))
             : Interlocked.Increment(ref storageCalls) == 1
                 ? StubHandler.Json(new Route("", 429, throttle))
                 : StubHandler.Json(new Route("data", 200)));
@@ -772,8 +774,7 @@ public class DatabaseTests
     {
         var handler = new StubHandler(request => request.RequestUri!.Host == "storage.test"
             ? StubHandler.Json(new Route("", 503, new Dictionary<string, string> { ["Retry-After"] = "2147483647" }))
-            : StubHandler.Json(new Route(
-                "", 302, new Dictionary<string, string> { ["Location"] = "https://storage.test/blob" })));
+            : StubHandler.Json(new Route("", 302, Stub.Redirect("https://storage.test/blob", []))));
         using var client = Stub.Client(handler, new InternetDataClientOptions { Retries = 1 });
 
         var started = Stopwatch.StartNew();
@@ -911,6 +912,8 @@ internal sealed class RedirectingServer : IDisposable
             }
             context.Response.StatusCode = 302;
             context.Response.RedirectLocation = PayloadUrl;
+            context.Response.Headers.Add(
+                "X-InternetData-SHA256", Convert.ToHexString(SHA256.HashData(payload ?? [])).ToLowerInvariant());
             context.Response.Close();
         }
     }

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+
 namespace InternetData;
 
 /// <summary>
@@ -19,6 +21,9 @@ public sealed class DatabaseApi
 
     // The most DownloadBytesAsync reserves from a declared length before the bytes arrive.
     private const int FirstReservation = 64 << 20;
+
+    // On the 302, the SHA-256 of the exact file the link names.
+    private const string DigestHeader = "X-InternetData-SHA256";
 
     private readonly WireClient wire;
     private readonly HttpClient transfer;
@@ -78,11 +83,13 @@ public sealed class DatabaseApi
     }
 
     /// <summary>
-    /// The digests of one published file, to verify a download.
+    /// The digests of one published file, always the build your license gets now.
     /// </summary>
     /// <remarks>
-    /// The whole set is returned rather than one digest: which ones a database publishes is the
-    /// API's choice, not this library's.
+    /// <para>A download this library makes is checked by itself, so it needs no call here. A new
+    /// build can go live between the two calls.</para>
+    /// <para>The whole set is returned rather than one digest: which ones a database publishes is
+    /// the API's choice, not this library's.</para>
     /// </remarks>
     public Task<DatabaseChecksums> ChecksumsAsync(
         string id, DatabaseFormat format, CancellationToken cancellationToken = default)
@@ -117,6 +124,7 @@ public sealed class DatabaseApi
     /// the caller decides how to transfer a file that routinely runs to gigabytes; it carries its
     /// own authorization, so it can be handed to a downloader that never sees your key. The link
     /// only has to be valid when a transfer starts, so one already running isn't cut off when it lapses.
+    /// The file you fetch from it is yours to check: this library checks only what it transfers.
     /// </remarks>
     public Task<string> DownloadUrlAsync(
         string id, DatabaseFormat format, CancellationToken cancellationToken = default)
@@ -136,8 +144,19 @@ public sealed class DatabaseApi
     {
         ArgumentException.ThrowIfNullOrEmpty(id);
         CheckFormat(format);
+        return UrlOf(LinkAsync(id, format, build, toTransfer: false, cancellationToken));
+
+        static async Task<string> UrlOf(Task<(string Url, string Digest)> link)
+            => (await link.ConfigureAwait(false)).Url;
+    }
+
+    // The link off the 302, and with it the file's digest, which only a call that transfers the
+    // file needs: without one it is an answer that call cannot read.
+    private Task<(string Url, string Digest)> LinkAsync(
+        string id, DatabaseFormat format, string? build, bool toTransfer, CancellationToken cancellationToken)
+    {
         var named = string.IsNullOrEmpty(build) ? null : build;
-        return Wire.ExecuteAsync(retries, timeout, async ct =>
+        return Wire.ExecuteAsync<(string Url, string Digest)>(retries, timeout, async ct =>
         {
             try
             {
@@ -147,7 +166,7 @@ public sealed class DatabaseApi
             {
                 // The generated method treats any non-2xx as a failure, so the SUCCESS case for
                 // this endpoint arrives as an exception carrying the Location header.
-                var location = LocationOf(e);
+                var location = HeaderOf(e, "Location");
                 if (string.IsNullOrWhiteSpace(location))
                 {
                     // A redirect carrying no link is an answer the client cannot read, so it is
@@ -161,7 +180,15 @@ public sealed class DatabaseApi
                     throw new ClassifiedException(new InternetDataException(
                         ErrorKind.ServerError, "the API answered with a download link that cannot be fetched", 302));
                 }
-                return location;
+                var digest = HeaderOf(e, DigestHeader) ?? string.Empty;
+                if (toTransfer && !(digest.Length == 64 && digest.All(char.IsAsciiHexDigitLower)))
+                {
+                    // No cause, since the redirect it would carry holds the signed link.
+                    throw new ClassifiedException(new InternetDataException(
+                        ErrorKind.ServerError,
+                        "the API sent no SHA-256 for the file, so it was not downloaded", 302));
+                }
+                return (location, digest);
             }
             // ProcessResponse refuses a 2xx from the link; anything else reaching here is no link
             // either.
@@ -174,13 +201,16 @@ public sealed class DatabaseApi
     /// Download one database file to <paramref name="path"/>, and answer how many bytes arrived.
     /// </summary>
     /// <remarks>
-    /// <para>The bytes land in a neighboring <c>.part</c> file that is renamed on completion, so a
-    /// transfer that dies half way leaves nothing that reads as a whole database. Nothing beyond a
-    /// single chunk is ever held in memory, whatever the database weighs.</para>
-    /// <para>A link that cannot be fetched, and a transfer cut off part way, throw an
-    /// <see cref="InternetDataException"/>, the cut-off one of kind <see cref="ErrorKind.Network"/>,
-    /// and neither names the link, which is signed. A transfer is not retried, since a second copy
-    /// would append to the first. A local failure, such as a full disk, stays an
+    /// <para>The bytes are checked against the SHA-256 the API sends with the link. They land in a
+    /// <c>.part</c> file of this call's own beside <paramref name="path"/>, which is renamed over it
+    /// only once they match, so a failed download leaves the file already there as it was and no
+    /// partial one. Nothing beyond a single chunk is ever held in memory, whatever the database
+    /// weighs.</para>
+    /// <para>A link that cannot be fetched, a transfer cut off part way and a file that does not
+    /// match throw an <see cref="InternetDataException"/>, the last two of kind
+    /// <see cref="ErrorKind.Network"/>, and none names the link, which is signed. A transfer is not
+    /// retried. An answer with no SHA-256 for the file is a <see cref="ErrorKind.ServerError"/>, and
+    /// nothing is downloaded. A local failure, such as a full disk, stays an
     /// <see cref="IOException"/>.</para>
     /// </remarks>
     public Task<long> DownloadAsync(
@@ -198,23 +228,30 @@ public sealed class DatabaseApi
         ArgumentException.ThrowIfNullOrEmpty(id);
         ArgumentException.ThrowIfNullOrEmpty(path);
 
-        using var response = await FetchAsync(id, format, build, cancellationToken).ConfigureAwait(false);
-        var partial = path + ".part";
+        var (response, digest) = await FetchAsync(id, format, build, cancellationToken).ConfigureAwait(false);
+        using var _ = response;
+        // A name of this call's own, so two downloads to one path never write one file, and
+        // CreateNew so neither can open the other's.
+        var partial = $"{path}.{Guid.NewGuid().ToString("n")[..12]}.part";
+        var created = false;
         try
         {
             long written;
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             var file = new FileStream(
-                partial, FileMode.Create, FileAccess.Write, FileShare.None, ChunkBytes, useAsync: true);
+                partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, ChunkBytes, useAsync: true);
+            created = true;
             await using (file.ConfigureAwait(false))
             {
                 var body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-                await using var _ = body.ConfigureAwait(false);
-                written = await CopyAsync(body, file, cancellationToken).ConfigureAwait(false);
+                await using var stream = body.ConfigureAwait(false);
+                written = await CopyAsync(body, file, hash, cancellationToken).ConfigureAwait(false);
             }
+            CheckDigest(hash.GetHashAndReset(), digest);
             File.Move(partial, path, overwrite: true);
             return written;
         }
-        catch
+        catch when (created)
         {
             // The stream is closed by the time this runs, so the half-written file can go. Best
             // effort: the failure a caller needs to see is the one that got us here.
@@ -222,7 +259,7 @@ public sealed class DatabaseApi
             {
                 File.Delete(partial);
             }
-            catch (IOException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
             }
             throw;
@@ -231,6 +268,8 @@ public sealed class DatabaseApi
 
     /// <summary>Download one database file and hand back its bytes.</summary>
     /// <remarks>
+    /// The bytes are checked against the SHA-256 the API sends with the link, as
+    /// <see cref="DownloadAsync(string, DatabaseFormat, string, CancellationToken)"/> checks them.
     /// <b>This holds the entire file in memory</b>, and the catalog spans seven orders of
     /// magnitude: <c>bogon_asn_v1</c> is 264 bytes while the largest published database is several
     /// gigabytes, past which a single array is not even allocatable. Reach for this at the small
@@ -251,7 +290,16 @@ public sealed class DatabaseApi
     {
         ArgumentException.ThrowIfNullOrEmpty(id);
 
-        using var response = await FetchAsync(id, format, build, cancellationToken).ConfigureAwait(false);
+        var (response, digest) = await FetchAsync(id, format, build, cancellationToken).ConfigureAwait(false);
+        using var _ = response;
+        var bytes = await ReadAllAsync(response, cancellationToken).ConfigureAwait(false);
+        CheckDigest(SHA256.HashData(bytes), digest);
+        return bytes;
+    }
+
+    private static async Task<byte[]> ReadAllAsync(
+        HttpResponseMessage response, CancellationToken cancellationToken)
+    {
         var body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         await using var _ = body.ConfigureAwait(false);
 
@@ -266,7 +314,7 @@ public sealed class DatabaseApi
         if (declared is not > 0)
         {
             using var buffer = new MemoryStream();
-            await CopyAsync(body, buffer, cancellationToken).ConfigureAwait(false);
+            await CopyAsync(body, buffer, null, cancellationToken).ConfigureAwait(false);
             return buffer.ToArray();
         }
         // The declared length is the server's word, so at most FirstReservation is reserved from it
@@ -298,11 +346,14 @@ public sealed class DatabaseApi
     // with no business holding it. The key rides WireClient.PrepareRequest, which this request does
     // not go through. .NET drops Authorization across a cross-host redirect too, so this is belt
     // and braces rather than the only thing standing between the key and object storage.
-    private async Task<HttpResponseMessage> FetchAsync(
+    private async Task<(HttpResponseMessage Response, string Digest)> FetchAsync(
         string id, DatabaseFormat format, string? build, CancellationToken cancellationToken)
     {
-        var url = await DownloadUrlAsync(id, format, build, cancellationToken).ConfigureAwait(false);
-        return await Wire.ExecuteAsync(retries, timeout, async ct =>
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        CheckFormat(format);
+        var (url, digest) = await LinkAsync(id, format, build, toTransfer: true, cancellationToken)
+            .ConfigureAwait(false);
+        var response = await Wire.ExecuteAsync(retries, timeout, async ct =>
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             Wire.Name(request);
@@ -329,6 +380,20 @@ public sealed class DatabaseApi
                 status,
                 retryAfter));
         }, cancellationToken).ConfigureAwait(false);
+        return (response, digest);
+    }
+
+    // The failure of a transfer, so `network` and retryable, but not fetched again here: what to do
+    // about a file that arrived wrong is the caller's to decide.
+    private static void CheckDigest(byte[] actual, string expected)
+    {
+        var hex = Convert.ToHexString(actual).ToLowerInvariant();
+        if (!string.Equals(hex, expected, StringComparison.Ordinal))
+        {
+            throw new InternetDataException(
+                ErrorKind.Network,
+                $"the downloaded file's SHA-256 is {hex}, not the {expected} the API sent, so it was not kept");
+        }
     }
 
     // `http://host...` or `https://host...` and nothing less. The text is asked first, since .NET
@@ -357,7 +422,7 @@ public sealed class DatabaseApi
     }
 
     private static async Task<long> CopyAsync(
-        Stream body, Stream destination, CancellationToken cancellationToken)
+        Stream body, Stream destination, IncrementalHash? hash, CancellationToken cancellationToken)
     {
         var buffer = new byte[ChunkBytes];
         long written = 0;
@@ -367,6 +432,7 @@ public sealed class DatabaseApi
         // loop, so a short file cannot reach the rename above.
         while ((read = await ReadAsync(body, buffer, cancellationToken).ConfigureAwait(false)) > 0)
         {
+            hash?.AppendData(buffer, 0, read);
             await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
             written += read;
         }
@@ -385,11 +451,11 @@ public sealed class DatabaseApi
         }
     }
 
-    private static string? LocationOf(WireException e)
+    private static string? HeaderOf(WireException e, string name)
     {
         foreach (var header in e.Headers)
         {
-            if (string.Equals(header.Key, "Location", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(header.Key, name, StringComparison.OrdinalIgnoreCase))
             {
                 return header.Value?.FirstOrDefault();
             }
