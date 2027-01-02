@@ -9,6 +9,7 @@ What each release changed for you, newest first. Each line is a commit's summary
 - Downloads: check each file against its SHA-256 before it replaces yours ([`c624eda`](https://github.com/internetdata/sdk-dotnet/commit/c624eda011498666613213fb6c12ea73744e8560))
 - Lookups: read how the registry lists an abuse contact, as Abuse.Kind ([`928d339`](https://github.com/internetdata/sdk-dotnet/commit/928d339f70fbd89830cb026c7b8d7dee20cb7d64))
 - Warn once when an API key is given but empty ([`683a9e0`](https://github.com/internetdata/sdk-dotnet/commit/683a9e09199fe2c96a5b1d31106bdc23d7d3fcc7))
+- Warn of an empty API key once for one options object ([`1945abf`](https://github.com/internetdata/sdk-dotnet/commit/1945abfced973457540e82abba003f048c25919d))
 
 ### Fixes
 
