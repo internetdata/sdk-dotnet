@@ -205,7 +205,8 @@ public sealed class DatabaseApi
     /// <c>.part</c> file of this call's own beside <paramref name="path"/>, which is renamed over it
     /// only once they match, so a failed download leaves the file already there as it was and no
     /// partial one. Nothing beyond a single chunk is ever held in memory, whatever the database
-    /// weighs.</para>
+    /// weighs. A process killed part way cannot clean up, so its
+    /// <c>&lt;path&gt;.&lt;12 characters&gt;.part</c> file stays until you remove it.</para>
     /// <para>A link that cannot be fetched, a transfer cut off part way and a file that does not
     /// match throw an <see cref="InternetDataException"/>, the last two of kind
     /// <see cref="ErrorKind.Network"/>, and none names the link, which is signed. A transfer is not

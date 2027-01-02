@@ -40,6 +40,21 @@ public class EmptyKeyTests
         Assert.Single(await Said(() => Dispose(new InternetDataClient(key!))));
     }
 
+    // A typed HttpClient registration builds a client per request from one options object.
+    [Fact]
+    public async Task ClientsOfOneOptionsObjectWarnOnceBetweenThem()
+    {
+        var options = new InternetDataClientOptions { ApiKey = null };
+        using var http = new HttpClient();
+
+        Assert.Single(await Said(() =>
+        {
+            new InternetDataClient(http, options).Dispose();
+            new InternetDataClient(http, options).Dispose();
+            return Task.CompletedTask;
+        }));
+    }
+
     [Fact]
     public async Task AKeyLeftOutOrGoodSaysNothing()
     {

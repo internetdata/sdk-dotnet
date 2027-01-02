@@ -12,7 +12,8 @@ public sealed class InternetDataClientOptions
     /// </summary>
     /// <remarks>
     /// Leave it unset to send no key. Set to null or a blank, it still sends none, and the client
-    /// warns once on <see cref="Console.Error"/> as it is built.
+    /// warns on <see cref="Console.Error"/> as it is built, once for these options however many
+    /// clients are built from them.
     /// </remarks>
     [JsonConverter(typeof(UnwrittenSecretConverter))]
     public string? ApiKey
@@ -22,6 +23,7 @@ public sealed class InternetDataClientOptions
         {
             apiKey = value;
             ApiKeyGiven = true;
+            EmptyKeySaid = false;
         }
     }
 
@@ -29,6 +31,10 @@ public sealed class InternetDataClientOptions
 
     // Whether ApiKey was assigned at all, which tells a key that never arrived from one left out.
     internal bool ApiKeyGiven { get; private set; }
+
+    // Set once a client built from these has warned of an empty key: a typed HttpClient
+    // registration builds one from the same options on every request.
+    internal bool EmptyKeySaid { get; set; }
 
     /// <summary>Where the API lives. Defaults to <see cref="InternetDataClient.DefaultBaseUrl"/>.</summary>
     /// <remarks>

@@ -35,7 +35,7 @@ Console.WriteLine(result.Location.Country);   // US
 Console.WriteLine(result.Asn.Name);           // Google LLC
 ```
 
-A key that is given but null or blank is not sent: the client warns once on `Console.Error` as it is built, and the answers hold the basic fields alone.
+A key that is given but null or blank is not sent: the client warns on `Console.Error` as it is built, once for one options object, and the answers hold the basic fields alone.
 
 ### A paid plan's fields
 
@@ -245,7 +245,7 @@ var formats = family.Versions[^1].Formats;    // [Csvgz, Mmdb]
 var written = await client.Database.DownloadAsync(id, DatabaseFormat.Csvgz, $"{id}.csv.gz");
 ```
 
-The library checks the file for you: it takes the SHA-256 of what arrives and compares it with the one the API sends for that file. The bytes land in a `.part` file of their own beside the path, which replaces the file at the path only once they match. A transfer that dies half way, or a file that doesn't match, throws an `InternetDataException` of kind `Network` and leaves the old file as it was. A local failure such as a full disk stays an `IOException`.
+The library checks the file for you: it takes the SHA-256 of what arrives and compares it with the one the API sends for that file. The bytes land in a `.part` file of their own beside the path, which replaces the file at the path only once they match. A transfer that dies half way, or a file that doesn't match, throws an `InternetDataException` of kind `Network` and leaves the old file as it was. A local failure such as a full disk stays an `IOException`. A process killed part way can't clean up, so its `<path>.<12 characters>.part` file stays, and a scheduled job should remove old ones.
 
 For a small database, take the bytes directly:
 

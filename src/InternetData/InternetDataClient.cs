@@ -285,8 +285,9 @@ public sealed class InternetDataClient : IDisposable
             o.Retries, this.requestTimeout);
         // Said only where a key was handed over and nothing is in it, as when a variable never
         // reached the deploy. Last, so a client that is refused says nothing.
-        if (o.ApiKeyGiven && this.wire.ApiKey is null)
+        if (o.ApiKeyGiven && !o.EmptyKeySaid && this.wire.ApiKey is null)
         {
+            o.EmptyKeySaid = true;
             Console.Error.WriteLine("[internetdata] ApiKey is set but empty, so no API key is sent and "
                 + "answers hold the basic fields alone");
         }
