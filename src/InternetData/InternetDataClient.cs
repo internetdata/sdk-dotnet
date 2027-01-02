@@ -49,6 +49,9 @@ public sealed class InternetDataClient : IDisposable
     private readonly TimeSpan? requestTimeout;
 
     /// <summary>A client with every default, on the key you were issued.</summary>
+    /// <remarks>
+    /// A null or blank key sends none, and the client warns once on <see cref="Console.Error"/>.
+    /// </remarks>
     public InternetDataClient(string apiKey)
         : this(new InternetDataClientOptions { ApiKey = apiKey }, null)
     {
@@ -280,6 +283,13 @@ public sealed class InternetDataClient : IDisposable
         this.Oauth = new OauthApi(
             http, browserBase == WithoutLogin(baseUrl) ? baseUrl : browserBase, browserBase,
             o.Retries, this.requestTimeout);
+        // Said only where a key was handed over and nothing is in it, as when a variable never
+        // reached the deploy. Last, so a client that is refused says nothing.
+        if (o.ApiKeyGiven && this.wire.ApiKey is null)
+        {
+            Console.Error.WriteLine("[internetdata] ApiKey is set but empty, so no API key is sent and "
+                + "answers hold the basic fields alone");
+        }
     }
 
     /// <summary>
@@ -329,9 +339,9 @@ public sealed class InternetDataClient : IDisposable
     /// <exception cref="InternetDataException">
     /// The lookup failed. Read <see cref="InternetDataException.Kind"/>. Anything but an IP address
     /// is refused as <see cref="ErrorKind.BadRequest"/> before any request, in a message that does
-    /// not repeat the text. A spent quota (the
-    /// organization's, or with no key the address's own) is a <c>429</c> without <c>Retry-After</c>,
-    /// <see cref="ErrorKind.QuotaExceeded"/>, and is never retried.
+    /// not repeat the text. A spent quota is a
+    /// <c>429</c> without <c>Retry-After</c>, <see cref="ErrorKind.QuotaExceeded"/>, and is never
+    /// retried.
     /// </exception>
     /// <exception cref="CappedAnswerException{TAnswer}">
     /// The answer carries <c>cap_reached</c> true (none does today): <see cref="ErrorKind.QuotaExceeded"/>,

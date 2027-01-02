@@ -10,8 +10,25 @@ public sealed class InternetDataClientOptions
     /// A batch needs a key on a paid plan, and a database download one carrying the
     /// <c>db.download</c> scope. Serializing these options to JSON writes it as null.
     /// </summary>
+    /// <remarks>
+    /// Leave it unset to send no key. Set to null or a blank, it still sends none, and the client
+    /// warns once on <see cref="Console.Error"/> as it is built.
+    /// </remarks>
     [JsonConverter(typeof(UnwrittenSecretConverter))]
-    public string? ApiKey { get; set; }
+    public string? ApiKey
+    {
+        get => apiKey;
+        set
+        {
+            apiKey = value;
+            ApiKeyGiven = true;
+        }
+    }
+
+    private string? apiKey;
+
+    // Whether ApiKey was assigned at all, which tells a key that never arrived from one left out.
+    internal bool ApiKeyGiven { get; private set; }
 
     /// <summary>Where the API lives. Defaults to <see cref="InternetDataClient.DefaultBaseUrl"/>.</summary>
     /// <remarks>

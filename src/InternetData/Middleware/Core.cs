@@ -171,13 +171,7 @@ public sealed class Core<TRequest>
         this.options = options;
         this.condition = options.BlockCondition;
         this.selector = options.IpSelector ?? defaultIpSelector;
-        this.client = options.Client ?? new InternetDataClient(new InternetDataClientOptions
-        {
-            ApiKey = options.ApiKey,
-            BaseUrl = options.BaseUrl ?? InternetDataClient.DefaultBaseUrl,
-            RequestTimeout = options.Timeout,
-            Retries = options.Retries,
-        });
+        this.client = options.Client ?? OwnClient(options);
         // An unset environment variable reads the same as no key, and every lookup still answers.
         if (options.Client is null && string.IsNullOrWhiteSpace(options.ApiKey))
         {
@@ -185,6 +179,23 @@ public sealed class Core<TRequest>
                 + "address has, with the basic fields alone. Pass ApiKey, or a client of your own: "
                 + "https://app.internetdata.io");
         }
+    }
+
+    // A missing key is this middleware's to warn of, so the client is given one only where there is
+    // one: given a blank, it would say so a second time.
+    private static InternetDataClient OwnClient(MiddlewareOptions<TRequest> options)
+    {
+        var own = new InternetDataClientOptions
+        {
+            BaseUrl = options.BaseUrl ?? InternetDataClient.DefaultBaseUrl,
+            RequestTimeout = options.Timeout,
+            Retries = options.Retries,
+        };
+        if (!string.IsNullOrWhiteSpace(options.ApiKey))
+        {
+            own.ApiKey = options.ApiKey;
+        }
+        return new InternetDataClient(own);
     }
 
     /// <summary>Whether a condition was configured at all.</summary>
